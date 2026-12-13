@@ -1,4 +1,4 @@
-import { useMemo, useState, type FormEvent } from "react";
+import { useMemo, useState, type FormEvent, type CSSProperties } from "react";
 import { calculateWaterBill, type WaterUnit } from "./water";
 import OperationsHub from "./operations";
 
@@ -10,13 +10,13 @@ type Resolution = { id: number; title: string; detail: string; date: string; };
 type Role = "مدیر"|"حسابدار"|"عضو هیئت‌مدیره"|"مسئول خرید"|"مسئول تأسیسات"|"مسئول فضای سبز"|"ساکن";
 
 const rolePages: Record<Role, string[]> = {
-  "مدیر": ["نمای کلی","مدیریت آب","امور مالی","ساکنان","هیئت‌مدیره","تأسیسات","خرید و تدارکات","مدیریت دسترسی","حساب کاربری و پرداخت","درخواست خرید","صندوق پیام‌ها","درخواست‌ها و گزارش‌ها","اسناد و مدارک","چک‌لیست‌ها","فضای سبز"],
-  "حسابدار": ["نمای کلی","مدیریت آب","امور مالی","هیئت‌مدیره","حساب کاربری و پرداخت","درخواست خرید","صندوق پیام‌ها","درخواست‌ها و گزارش‌ها","اسناد و مدارک"],
-  "عضو هیئت‌مدیره": ["نمای کلی","هیئت‌مدیره","صندوق پیام‌ها"],
-  "مسئول خرید": ["نمای کلی","خرید و تدارکات","درخواست خرید","صندوق پیام‌ها","درخواست‌ها و گزارش‌ها","اسناد و مدارک"],
-  "مسئول تأسیسات": ["نمای کلی","مدیریت آب","تأسیسات","درخواست خرید","صندوق پیام‌ها","درخواست‌ها و گزارش‌ها","چک‌لیست‌ها"],
-  "مسئول فضای سبز": ["نمای کلی","امور مالی","درخواست خرید","صندوق پیام‌ها","درخواست‌ها و گزارش‌ها","چک‌لیست‌ها","فضای سبز"],
-  "ساکن": ["نمای کلی","مدیریت آب","امور مالی","صندوق پیام‌ها","درخواست‌ها و گزارش‌ها"]
+  "مدیر": ["نمای کلی","مدیریت آب","امور مالی","ساکنان","هیئت‌مدیره","تأسیسات","خرید و تدارکات","مدیریت دسترسی","حساب کاربری و پرداخت","درخواست خرید","صندوق پیام‌ها","درخواست‌ها و گزارش‌ها","اسناد و مدارک","چک‌لیست‌ها","فضای سبز","تنظیمات ظاهری"],
+  "حسابدار": ["نمای کلی","مدیریت آب","امور مالی","هیئت‌مدیره","حساب کاربری و پرداخت","درخواست خرید","صندوق پیام‌ها","درخواست‌ها و گزارش‌ها","اسناد و مدارک","تنظیمات ظاهری"],
+  "عضو هیئت‌مدیره": ["نمای کلی","امور مالی","هیئت‌مدیره","صندوق پیام‌ها","تنظیمات ظاهری"],
+  "مسئول خرید": ["نمای کلی","خرید و تدارکات","درخواست خرید","صندوق پیام‌ها","درخواست‌ها و گزارش‌ها","اسناد و مدارک","تنظیمات ظاهری"],
+  "مسئول تأسیسات": ["نمای کلی","مدیریت آب","تأسیسات","درخواست خرید","صندوق پیام‌ها","درخواست‌ها و گزارش‌ها","چک‌لیست‌ها","تنظیمات ظاهری"],
+  "مسئول فضای سبز": ["نمای کلی","درخواست خرید","صندوق پیام‌ها","درخواست‌ها و گزارش‌ها","چک‌لیست‌ها","فضای سبز","تنظیمات ظاهری"],
+  "ساکن": ["نمای کلی","مدیریت آب","صندوق پیام‌ها","درخواست‌ها و گزارش‌ها","تنظیمات ظاهری"]
 };
 type WorkItem = {id:number; title:string; place:string; detail:string; priority:string; status:string; date:string};
 type BuyItem = {id:number; title:string; qty:number; cost:number; supplier:string; status:string; date:string};
@@ -32,6 +32,10 @@ const today=()=>new Date().toLocaleDateString("fa-IR");
 
 export default function App() {
   const [page,setPage]=useState("نمای کلی");
+  const [iconColor,setIconColor]=useState("#d4b875");
+  const [backgroundColor,setBackgroundColor]=useState("#f4f6fa");
+  const [backgroundImage,setBackgroundImage]=useState("");
+  const shellStyle={ "--app-bg": backgroundColor, "--icon-color": iconColor, backgroundImage: backgroundImage ? `linear-gradient(rgba(244,246,250,.88),rgba(244,246,250,.88)),url("${backgroundImage}")` : undefined } as CSSProperties;
   const [role,setRole]=useState<Role>("مدیر");
   const [financeForResidents,setFinanceForResidents]=useState(false);
   const [residentExpenseWindow,setResidentExpenseWindow]=useState(false);
@@ -78,7 +82,7 @@ export default function App() {
     try{return calculateWaterBill(Number(amount),units,includeCommon,Number(commonConsumption),commonMode);}
     catch{return [];}
   },[amount,units,includeCommon,commonConsumption,commonMode]);
-  const nav=["نمای کلی","مدیریت آب","امور مالی","ساکنان","هیئت‌مدیره","تأسیسات","خرید و تدارکات","مدیریت دسترسی","حساب کاربری و پرداخت","درخواست خرید","صندوق پیام‌ها","درخواست‌ها و گزارش‌ها","اسناد و مدارک","چک‌لیست‌ها","فضای سبز"];
+  const nav=["نمای کلی","مدیریت آب","امور مالی","ساکنان","هیئت‌مدیره","تأسیسات","خرید و تدارکات","مدیریت دسترسی","حساب کاربری و پرداخت","درخواست خرید","صندوق پیام‌ها","درخواست‌ها و گزارش‌ها","اسناد و مدارک","چک‌لیست‌ها","فضای سبز","تنظیمات ظاهری"];
   const visibleNav=nav.filter(item=>rolePages[role].includes(item));
   const updateUnit=(index:number,key:"previousReading"|"currentReading",value:number)=>setUnits(old=>old.map((u,i)=>i===index?{...u,[key]:value}:u));
 
@@ -108,11 +112,11 @@ export default function App() {
     setNotice("مصوبه در تابلوی نمایشی ثبت شد.");
   }
 
-  return <div className="app-shell">
+  return <div className="app-shell" style={shellStyle}>
     <aside className="sidebar">
       <div className="brand"><span className="brand-mark">آ</span><div><strong>آسمان</strong><small>مدیریت هوشمند ساختمان</small></div></div>
       <div className="side-label">منوی اصلی</div>
-      <nav>{visibleNav.map((item,index)=><button key={item} className={page===item?"nav-item active":"nav-item"} onClick={()=>{setPage(item);setNotice("");}}><span>{["⌂","◉","▤","♙","♧","⚙","▣","⚿","✉","▧","✉","▤","☑","♣"][index]}</span>{item}{item==="صندوق پیام‌ها"&&inboxUnread>0&&<b className="tag">{inboxUnread.toLocaleString("fa-IR")}</b>}</button>)}</nav>
+      <nav>{visibleNav.map((item,index)=><button key={item} className={page===item?"nav-item active":"nav-item"} onClick={()=>{setPage(item);setNotice("");}}><span>{["⌂","◉","▤","♙","♧","⚙","▣","⚿","✉","▧","✉","▤","☑","♣","⚙","◈"][nav.indexOf(item)]}</span>{item}{item==="صندوق پیام‌ها"&&inboxUnread>0&&<b className="tag">{inboxUnread.toLocaleString("fa-IR")}</b>}</button>)}</nav>
       <div className="sidebar-bottom"><span className="status-dot"/> نسخه نمایشی سامانه</div>
     </aside>
     <main className="main">
@@ -128,7 +132,17 @@ export default function App() {
           <div className="section-heading"><div><h2>تابلوی اعلانات و مصوبات</h2><p>آخرین موارد ثبت‌شده</p></div><button className="text-button" onClick={()=>setPage("هیئت‌مدیره")}>مشاهده همه</button></div>
           <div className="card list-card">{resolutions.slice(0,3).map(r=><div className="list-row" key={r.id}><div><b>{r.title}</b><small>{r.detail||"بدون توضیحات"}</small></div><time>{r.date}</time></div>)}</div>
           <div className="section-heading spaced"><div><h2>دسترسی سریع</h2><p>ورود به بخش‌های سامانه</p></div></div>
-          <div className="quick-grid">{visibleNav.filter(item=>item!=="نمای کلی").map((item,i)=><button className="quick-card card" key={item} onClick={()=>setPage(item)}><span>{["◉","▤","♙","♧","⚙","▣","✉","▧","▤","☑","♣"][i]}</span><b>{item}</b><small>ورود به بخش</small></button>)}</div>
+          <div className="quick-grid">{visibleNav.filter(item=>item!=="نمای کلی").map((item,i)=><button className="quick-card card" key={item} onClick={()=>setPage(item)}><span>{["◉","▤","♙","♧","⚙","▣","✉","▧","▤","☑","♣","⚙","◈","♧","♣"][nav.indexOf(item)-1]}</span><b>{item}</b><small>ورود به بخش</small></button>)}</div>
+        </>}
+        {page==="تنظیمات ظاهری"&&<>
+          <div className="section-heading"><div><h2>شخصی‌سازی محیط کاربری</h2><p>رنگ آیکون‌ها، رنگ زمینه و تصویر پس‌زمینه را برای کل محیط تنظیم کنید.</p></div><span className="tag">قابل استفاده در همه نقش‌ها</span></div>
+          <div className="card appearance-panel">
+            <label>رنگ آیکون‌ها<input aria-label="رنگ آیکون‌ها" type="color" value={iconColor} onChange={e=>setIconColor(e.target.value)}/></label>
+            <label>رنگ پس‌زمینه محیط<input aria-label="رنگ پس‌زمینه" type="color" value={backgroundColor} onChange={e=>setBackgroundColor(e.target.value)}/></label>
+            <label className="wide-field">بارگذاری تصویر پس‌زمینه برای تمام صفحات<input type="file" accept="image/*" onChange={e=>{const file=e.target.files?.[0];if(!file)return;if(file.size>2*1024*1024){setNotice("حجم تصویر باید کمتر از ۲ مگابایت باشد.");e.target.value="";return;}const reader=new FileReader();reader.onload=()=>setBackgroundImage(String(reader.result||""));reader.readAsDataURL(file);}}/></label>
+            <div className="appearance-actions"><button className="primary" type="button" onClick={()=>{setIconColor("#d4b875");setBackgroundColor("#f4f6fa");setBackgroundImage("");}}>بازگشت به رنگ‌های پیش‌فرض</button>{backgroundImage&&<button className="text-button" type="button" onClick={()=>setBackgroundImage("")}>حذف تصویر پس‌زمینه</button>}</div>
+          </div>
+          <p className="hint">تصویر انتخابی در تمام صفحات این نشست نمایش داده می‌شود. در نسخه فعلی، رنگ‌ها و تصویر پس از بستن یا تازه‌سازی مرورگر ذخیره دائمی نمی‌شوند؛ ذخیره بین دستگاه‌ها به حساب کاربری و فضای ذخیره‌سازی سرور نیاز دارد.</p>
         </>}
         {page==="مدیریت آب"&&<>
           <div className="section-heading"><div><h2>قرائت کنتورها و سهم قبض آب</h2><p>ثبت قرائت توسط مسئول تأسیسات؛ نمایش سهم هر واحد به ساکن پس از انتشار قبض توسط حسابدار</p></div><span className="tag">{waterBillPublished?"قبض منتشر شده":"در انتظار انتشار قبض"}</span></div>
@@ -171,7 +185,7 @@ export default function App() {
           </form>
           <div className="card table-wrap"><table><thead><tr><th>واحد</th><th>نام</th><th>تماس</th><th>نوع سکونت</th></tr></thead><tbody>{residents.map(r=><tr key={r.id}><td>{r.unit}</td><td>{r.name}</td><td>{r.phone||"—"}</td><td><span className="soft-tag">{r.role}</span></td></tr>)}</tbody></table></div>
         </>}
-        {page==="امور مالی"&&<>{["مدیر","حسابدار","مسئول فضای سبز"].includes(role)||(role==="ساکن"&&financeForResidents&&residentExpenseAccessOpen)?<>
+        {page==="امور مالی"&&<>{["مدیر","حسابدار","عضو هیئت‌مدیره"].includes(role)?<>
           <div className="section-heading"><div><h2>دفتر مالی ساختمان</h2><p>تفکیک حساب‌های جاری، عمرانی و فوق‌العاده</p></div><span className="tag">دفتر مالی</span></div>
           <div className="stats">
             {(["جاری","عمرانی","فوق‌العاده"] as const).map(account=>{const balance=transactions.filter(t=>t.account===account).reduce((s,t)=>s+(t.kind==="دریافت"?t.amount:-t.amount),0);return <article className="stat card" key={account}><span>اعتبار {account}</span><strong>{money(balance)}</strong><small>مانده بر اساس گردش ثبت‌شده</small></article>;})}
