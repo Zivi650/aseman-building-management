@@ -143,7 +143,7 @@ export default function App() {
     setNotice("اطلاعیه در تابلو ثبت شد.");
   }
   const resolutionComposer=(<form className="card entry-form resolution-form" onSubmit={addResolution}>
-    <label>عنوان مصوبه یا اطلاعیه<input value={resolutionForm.title} onChange={e=>setResolutionForm({...resolutionForm,title:e.target.value})} placeholder="عنوان مصوبه یا اطلاعیه" required/></label>
+    <label>{role==="حسابدار"?"عنوان اطلاعیه":"عنوان مصوبه یا اطلاعیه"}<input value={resolutionForm.title} onChange={e=>setResolutionForm({...resolutionForm,title:e.target.value})} placeholder="عنوان مصوبه یا اطلاعیه" required/></label>
     <label className="wide-field">توضیحات<textarea value={resolutionForm.detail} onChange={e=>setResolutionForm({...resolutionForm,detail:e.target.value})} rows={3} placeholder="متن مصوبه و جزئیات"/></label>
     <div className="wide-field upload-image-field"><strong>افزودن عکس به اطلاعیه یا مصوبه</strong><input type="file" accept=".jpg,.jpeg,.png,.webp,.gif,image/jpeg,image/png,image/webp,image/gif" onChange={e=>handleResolutionImage(e.target.files?.[0])}/><small>پس از انتخاب عکس، پیش‌نمایش نمایش داده می‌شود. حداکثر حجم ۱.۵ مگابایت.</small>{resolutionImage&&<div className="upload-preview-wrap"><img className="resolution-upload-preview" src={resolutionImage} alt="پیش‌نمایش عکس انتخاب‌شده"/><button type="button" className="text-button" onClick={()=>setResolutionImage("")}>حذف عکس انتخاب‌شده</button></div>}</div>
     <button className="primary" type="submit">ثبت و انتشار در تابلو</button>
@@ -169,7 +169,7 @@ export default function App() {
             <article className="stat card"><span>تراکنش‌های ثبت‌شده</span><strong>{transactions.length.toLocaleString("fa-IR")}</strong><small>در این نشست</small></article>
           </div>
           <div className="section-heading"><div><h2>تابلوی اعلانات و مصوبات</h2><p>آخرین موارد ثبت‌شده</p></div><button className="text-button" onClick={()=>setPage("هیئت‌مدیره")}>همه اطلاعیه‌ها</button></div>
-          {["مدیر","عضو هیئت‌مدیره"].includes(role)&&<>{resolutionComposer}</>}
+          {["مدیر","عضو هیئت‌مدیره","حسابدار"].includes(role)&&<>{resolutionComposer}</>}
           <div className="card list-card dashboard-notice-board">{resolutions.slice(0,3).map(r=><article className="resolution-item" key={r.id}><div className="resolution-date">{r.date}</div><h3>{r.title}</h3><p>{r.detail||"بدون توضیحات"}</p>{r.image&&<img className="resolution-image" src={r.image} alt={"تصویر "+r.title}/>}</article>)}{resolutions.length===0&&<div className="empty-state">هنوز اطلاعیه‌ای ثبت نشده است.</div>}</div>
           
           <div className="section-heading spaced"><div><h2>دسترسی سریع</h2><p>ورود به بخش‌های سامانه</p></div></div>
