@@ -150,9 +150,78 @@ export default function App() {
           </form>
           <div className="card list-card">{resolutions.map(r=><article className="resolution-item" key={r.id}><div className="resolution-date">{r.date}</div><h3>{r.title}</h3><p>{r.detail||"بدون توضیحات تکمیلی"}</p></article>)}</div>
           </>:<div className="card placeholder-panel">این بخش برای مدیر، حسابدار و عضو هیئت‌مدیره فعال است.</div>}</>}
-        {page==="تأسیسات"&&<>{["مدیر","مسئول تأسیسات"].includes(role)?<><div className="section-heading"><div><h2>درخواست‌های تأسیسات</h2><p>ثبت خرابی، سرویس و پیگیری وضعیت تجهیزات</p></div><span className="tag">{work.length} درخواست</span></div><form className="card entry-form" onSubmit={addWork}><label>عنوان درخواست<input required value={workForm.title} onChange={e=>setWorkForm({...workForm,title:e.target.value})} placeholder="مثلاً خرابی پمپ"/></label><label>تجهیز یا محل<input required value={workForm.place} onChange={e=>setWorkForm({...workForm,place:e.target.value})} placeholder="موتورخانه، آسانسور..."/></label><label>اولویت<select value={workForm.priority} onChange={e=>setWorkForm({...workForm,priority:e.target.value})}><option>عادی</option><option>مهم</option><option>فوری</option></select></label><label>شرح<input value={workForm.detail} onChange={e=>setWorkForm({...workForm,detail:e.target.value})}/></label><button className="primary">ثبت درخواست</button></form><div className="card table-wrap"><table><thead><tr><th>عنوان</th><th>محل</th><th>اولویت</th><th>تاریخ</th><th>وضعیت</th></tr></thead><tbody>{work.map(x=><tr key={x.id}><td>{x.title}<br/>{x.detail}</td><td>{x.place}</td><td>{x.priority}</td><td>{x.date}</td><td><select value={x.status} onChange={e=>setWork(old=>old.map(y=>y.id===x.id?{...y,status:e.target.value}:y))}><option>جدید</option><option>در حال پیگیری</option><option>انجام‌شده</option><option>لغوشده</option></select></td></tr>)}</tbody></table></div></>:<div className="card placeholder-panel">این بخش برای مدیر و مسئول تأسیسات فعال است.</div>}</>}
-        {page==="خرید و تدارکات"&&<>{["مدیر","مسئول خرید"].includes(role)?<><div className="section-heading"><div><h2>درخواست‌های خرید</h2><p>ثبت نیاز، برآورد هزینه و تأیید مدیر</p></div><span className="tag">{buy.length} درخواست</span></div><form className="card entry-form" onSubmit={addBuy}><label>کالا یا خدمت<input required value={buyForm.title} onChange={e=>setBuyForm({...buyForm,title:e.target.value})}/></label><label>تعداد<input type="number" min="1" step="1" required value={buyForm.qty} onChange={e=>setBuyForm({...buyForm,qty:e.target.value})}/></label><label>هزینه تخمینی (تومان)<input type="number" min="0" required value={buyForm.cost} onChange={e=>setBuyForm({...buyForm,cost:e.target.value})}/></label><label>تأمین‌کننده<input value={buyForm.supplier} onChange={e=>setBuyForm({...buyForm,supplier:e.target.value})}/></label><button className="primary">ثبت درخواست خرید</button></form><div className="card table-wrap"><table><thead><tr><th>کالا</th><th>تعداد</th><th>هزینه تخمینی</th><th>تأمین‌کننده</th><th>تاریخ</th><th>وضعیت</th></tr></thead><tbody>{buy.map(x=><tr key={x.id}><td>{x.title}</td><td>{x.qty}</td><td>{money(x.cost)}</td><td>{x.supplier||"—"}</td><td>{x.date}</td><td><select disabled={role!=="مدیر"} value={x.status} onChange={e=>setBuy(old=>old.map(y=>y.id===x.id?{...y,status:e.target.value}:y))}><option>در انتظار تأیید</option><option>تأیید شد</option><option>خریداری شد</option><option>رد شد</option></select></td></tr>)}</tbody></table></div></>:<div className="card placeholder-panel">این بخش برای مدیر و مسئول خرید فعال است.</div>}</>}
-        {page==="مدیریت دسترسی"&&<>{role==="مدیر"?<><div className="section-heading"><div><h2>مدیریت نقش‌ها و دسترسی‌ها</h2><p>لغو دسترسی بدون حذف عضو از فهرست</p></div></div><div className="card access-card"><label className="check-row"><input type="checkbox" checked={financeForResidents} onChange={e=>setFinanceForResidents(e.target.checked)}/> فعال‌سازی مشاهده امور مالی برای ساکنان</label></div><form className="card entry-form" onSubmit={addMember}><label>نام عضو هیئت‌مدیره<input required value={boardName} onChange={e=>setBoardName(e.target.value)} placeholder="نام و نام خانوادگی"/></label><button className="primary">افزودن عضو و اعطای دسترسی</button></form><div className="card table-wrap"><table><thead><tr><th>عضو</th><th>وضعیت دسترسی</th><th>عملیات</th></tr></thead><tbody>{board.map(x=><tr key={x.id}><td>{x.name}</td><td>{x.active?"فعال":"لغوشده"}</td><td><button className="text-button" onClick={()=>setBoard(old=>old.map(y=>y.id===x.id?{...y,active:!y.active}:y))}>{x.active?"لغو دسترسی":"اعطای مجدد"}</button></td></tr>)}</tbody></table></div><p className="hint">مدیر و حسابدار همیشه به صفحه هیئت‌مدیره دسترسی نمایشی دارند.</>:<div className="card placeholder-panel">فقط مدیر می‌تواند دسترسی‌ها را مدیریت کند.</div>}</>}
+        {page === "تأسیسات" && (
+          <div className="page-section">
+            {["مدیر", "مسئول تأسیسات"].includes(role) ? (
+              <>
+                <div className="section-heading">
+                  <div><h2>درخواست‌های تأسیسات</h2><p>ثبت خرابی، سرویس و پیگیری وضعیت تجهیزات</p></div>
+                  <span className="tag">{work.length} درخواست</span>
+                </div>
+                <form className="card entry-form" onSubmit={addWork}>
+                  <label>عنوان درخواست<input required value={workForm.title} onChange={e => setWorkForm({ ...workForm, title: e.target.value })} placeholder="مثلاً خرابی پمپ" /></label>
+                  <label>تجهیز یا محل<input required value={workForm.place} onChange={e => setWorkForm({ ...workForm, place: e.target.value })} placeholder="موتورخانه، آسانسور..." /></label>
+                  <label>اولویت<select value={workForm.priority} onChange={e => setWorkForm({ ...workForm, priority: e.target.value })}><option>عادی</option><option>مهم</option><option>فوری</option></select></label>
+                  <label>شرح<input value={workForm.detail} onChange={e => setWorkForm({ ...workForm, detail: e.target.value })} /></label>
+                  <button className="primary">ثبت درخواست</button>
+                </form>
+                <div className="card table-wrap">
+                  <table><thead><tr><th>عنوان</th><th>محل</th><th>اولویت</th><th>تاریخ</th><th>وضعیت</th></tr></thead>
+                    <tbody>{work.map(x => <tr key={x.id}><td>{x.title}<br />{x.detail}</td><td>{x.place}</td><td>{x.priority}</td><td>{x.date}</td><td><select value={x.status} onChange={e => setWork(old => old.map(y => y.id === x.id ? { ...y, status: e.target.value } : y))}><option>جدید</option><option>در حال پیگیری</option><option>انجام‌شده</option><option>لغوشده</option></select></td></tr>)}</tbody>
+                  </table>
+                </div>
+              </>
+            ) : <div className="card placeholder-panel">این بخش برای مدیر و مسئول تأسیسات فعال است.</div>}
+          </div>
+        )}
+        {page === "خرید و تدارکات" && (
+          <div className="page-section">
+            {["مدیر", "مسئول خرید"].includes(role) ? (
+              <>
+                <div className="section-heading">
+                  <div><h2>درخواست‌های خرید</h2><p>ثبت نیاز، برآورد هزینه و تأیید مدیر</p></div>
+                  <span className="tag">{buy.length} درخواست</span>
+                </div>
+                <form className="card entry-form" onSubmit={addBuy}>
+                  <label>کالا یا خدمت<input required value={buyForm.title} onChange={e => setBuyForm({ ...buyForm, title: e.target.value })} /></label>
+                  <label>تعداد<input type="number" min="1" step="1" required value={buyForm.qty} onChange={e => setBuyForm({ ...buyForm, qty: e.target.value })} /></label>
+                  <label>هزینه تخمینی (تومان)<input type="number" min="0" required value={buyForm.cost} onChange={e => setBuyForm({ ...buyForm, cost: e.target.value })} /></label>
+                  <label>تأمین‌کننده<input value={buyForm.supplier} onChange={e => setBuyForm({ ...buyForm, supplier: e.target.value })} /></label>
+                  <button className="primary">ثبت درخواست خرید</button>
+                </form>
+                <div className="card table-wrap">
+                  <table><thead><tr><th>کالا</th><th>تعداد</th><th>هزینه تخمینی</th><th>تأمین‌کننده</th><th>تاریخ</th><th>وضعیت</th></tr></thead>
+                    <tbody>{buy.map(x => <tr key={x.id}><td>{x.title}</td><td>{x.qty}</td><td>{money(x.cost)}</td><td>{x.supplier || "—"}</td><td>{x.date}</td><td><select disabled={role !== "مدیر"} value={x.status} onChange={e => setBuy(old => old.map(y => y.id === x.id ? { ...y, status: e.target.value } : y))}><option>در انتظار تأیید</option><option>تأیید شد</option><option>خریداری شد</option><option>رد شد</option></select></td></tr>)}</tbody>
+                  </table>
+                </div>
+              </>
+            ) : <div className="card placeholder-panel">این بخش برای مدیر و مسئول خرید فعال است.</div>}
+          </div>
+        )}
+        {page === "مدیریت دسترسی" && (
+          <div className="page-section">
+            {role === "مدیر" ? (
+              <>
+                <div className="section-heading">
+                  <div><h2>مدیریت نقش‌ها و دسترسی‌ها</h2><p>لغو دسترسی بدون حذف عضو از فهرست</p></div>
+                </div>
+                <div className="card access-card">
+                  <label className="check-row"><input type="checkbox" checked={financeForResidents} onChange={e => setFinanceForResidents(e.target.checked)} /> فعال‌سازی مشاهده امور مالی برای ساکنان</label>
+                </div>
+                <form className="card entry-form" onSubmit={addMember}>
+                  <label>نام عضو هیئت‌مدیره<input required value={boardName} onChange={e => setBoardName(e.target.value)} placeholder="نام و نام خانوادگی" /></label>
+                  <button className="primary">افزودن عضو و اعطای دسترسی</button>
+                </form>
+                <div className="card table-wrap">
+                  <table><thead><tr><th>عضو</th><th>وضعیت دسترسی</th><th>عملیات</th></tr></thead>
+                    <tbody>{board.map(x => <tr key={x.id}><td>{x.name}</td><td>{x.active ? "فعال" : "لغوشده"}</td><td><button className="text-button" onClick={() => setBoard(old => old.map(y => y.id === x.id ? { ...y, active: !y.active } : y))}>{x.active ? "لغو دسترسی" : "اعطای مجدد"}</button></td></tr>)}</tbody>
+                  </table>
+                </div>
+                <p className="hint">مدیر و حسابدار همیشه به صفحه هیئت‌مدیره دسترسی نمایشی دارند.</p>
+              </>
+            ) : <div className="card placeholder-panel">فقط مدیر می‌تواند دسترسی‌ها را مدیریت کند.</div>}
+          </div>
+        )}
         {notice&&<div className="notice" role="status">{notice}<button onClick={()=>setNotice("")} aria-label="بستن">×</button></div>}
         <p className="demo-note">نسخه آزمایشی عملیاتی: فرم‌ها و گردش وضعیت در همین نشست فعال‌اند؛ داده‌ها هنوز روی سرور ذخیره نمی‌شوند و انتخاب نقش/مجوزها امنیت واقعی ایجاد نمی‌کند.</p>
       </section>
