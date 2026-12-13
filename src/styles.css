@@ -15,3 +15,34 @@
 .access-card .check-row{margin:0}
 .access-card .hint{margin-bottom:0}
 @media(max-width:620px){.profile select{max-width:125px}}
+
+
+/* Colored module icon system */
+.sidebar .nav-item span{
+  width:30px;height:30px;flex:0 0 30px;border-radius:9px;
+  display:inline-grid;place-items:center;font-size:17px;font-weight:800;
+  background:#26344b;color:#dce6f5;transition:transform .18s ease,filter .18s ease;
+}
+.sidebar .nav-item:hover span,.sidebar .nav-item.active span{transform:scale(1.06);filter:saturate(1.2)}
+.sidebar .nav-item:nth-child(1) span{background:#dceafe;color:#2563eb}
+.sidebar .nav-item:nth-child(2) span{background:#d9f4f1;color:#0f9388}
+.sidebar .nav-item:nth-child(3) span{background:#fce8d5;color:#d97706}
+.sidebar .nav-item:nth-child(4) span{background:#eee5ff;color:#7c3aed}
+.sidebar .nav-item:nth-child(5) span{background:#fce1eb;color:#db2777}
+.sidebar .nav-item:nth-child(6) span{background:#e0f2fe;color:#0284c7}
+.sidebar .nav-item:nth-child(7) span{background:#e5f5df;color:#4d9b36}
+.sidebar .nav-item:nth-child(8) span{background:#fff0c2;color:#a16207}
+.quick-card{position:relative;overflow:hidden;transition:transform .18s ease,border-color .18s ease,box-shadow .18s ease}
+.quick-card>span{
+  width:42px;height:42px;border-radius:13px;display:grid;place-items:center;
+  background:#eef2f8;color:#334155;font-size:22px;
+}
+.quick-card:nth-child(1)>span{background:#d9f4f1;color:#0f9388}
+.quick-card:nth-child(2)>span{background:#fce8d5;color:#d97706}
+.quick-card:nth-child(3)>span{background:#eee5ff;color:#7c3aed}
+.quick-card:nth-child(4)>span{background:#fce1eb;color:#db2777}
+.quick-card:nth-child(5)>span{background:#e0f2fe;color:#0284c7}
+.quick-card:nth-child(6)>span{background:#e5f5df;color:#4d9b36}
+.quick-card:hover{box-shadow:0 9px 24px #14233b12}
+.nav-item.active{background:#263b5b}
+.nav-item.active span{box-shadow:0 2px 8px #00000018}
