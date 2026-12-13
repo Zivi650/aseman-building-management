@@ -147,14 +147,15 @@ export default function App() {
       <section className="content">
         {page==="نمای کلی"&&<>
           
+          <div className="welcome dashboard-welcome"><div><span className="eyebrow light">خوش آمدید</span><h2>به آسمان خوش آمدید</h2><p>همه امور ساختمان، شفاف و منظم در یک نگاه.</p></div><div className="welcome-icon">⌂</div></div>
           <div className="stats">
             <article className="stat card"><span>واحدهای تعریف‌شده</span><strong>{units.length.toLocaleString("fa-IR")}</strong><small>نمونه اولیه</small></article>
             <article className="stat card"><span>ساکنان ثبت‌شده</span><strong>{residents.length.toLocaleString("fa-IR")}</strong><small>در فهرست نمایشی</small></article>
             <article className="stat card"><span>تراکنش‌های ثبت‌شده</span><strong>{transactions.length.toLocaleString("fa-IR")}</strong><small>در این نشست</small></article>
           </div>
-          <div className="section-heading"><div><h2>تابلوی اعلانات و مصوبات</h2><p>آخرین موارد ثبت‌شده</p></div><button className="text-button" onClick={()=>setPage("هیئت‌مدیره")}>مشاهده همه</button></div>
+          <div className="section-heading"><div><h2>تابلوی اعلانات و مصوبات</h2><p>آخرین موارد ثبت‌شده</p></div><button className="text-button" onClick={()=>setPage("هیئت‌مدیره")}>مشاهده و ثبت اطلاعیه + عکس</button></div>
           <div className="card list-card dashboard-notice-board">{resolutions.slice(0,3).map(r=><article className="resolution-item" key={r.id}><div className="resolution-date">{r.date}</div><h3>{r.title}</h3><p>{r.detail||"بدون توضیحات"}</p>{r.image&&<img className="resolution-image" src={r.image} alt={"تصویر "+r.title}/>}</article>)}{resolutions.length===0&&<div className="empty-state">هنوز اطلاعیه‌ای ثبت نشده است.</div>}</div>
-          <div className="welcome dashboard-welcome"><div><span className="eyebrow light">خوش آمدید</span><h2>به آسمان خوش آمدید</h2><p>همه امور ساختمان، شفاف و منظم در یک نگاه.</p></div><div className="welcome-icon">⌂</div></div>
+          
           <div className="section-heading spaced"><div><h2>دسترسی سریع</h2><p>ورود به بخش‌های سامانه</p></div></div>
           <div className="quick-grid">{visibleNav.filter(item=>item!=="نمای کلی").map((item,i)=><button className="quick-card card" key={item} onClick={()=>setPage(item)}><span>{["◉","▤","♙","♧","⚙","▣","✉","▧","▤","☑","♣","⚙","◈","♧","♣"][nav.indexOf(item)-1]}</span><b>{item}</b><small>ورود به بخش</small></button>)}</div>
         </>}
@@ -280,7 +281,7 @@ export default function App() {
           {["مدیر","عضو هیئت‌مدیره"].includes(role)&&<form className="card entry-form resolution-form" onSubmit={addResolution}>
             <label>عنوان مصوبه یا اطلاعیه<input value={resolutionForm.title} onChange={e=>setResolutionForm({...resolutionForm,title:e.target.value})} placeholder="عنوان جلسه یا تصمیم" required/></label>
             <label className="wide-field">توضیحات<textarea value={resolutionForm.detail} onChange={e=>setResolutionForm({...resolutionForm,detail:e.target.value})} rows={3} placeholder="متن مصوبه و جزئیات"/></label>
-            <label className="wide-field">تصویر یا عکس اطلاعیه<input type="file" accept="image/*" onChange={e=>{const file=e.target.files?.[0];if(!file)return;if(file.size>2*1024*1024){setNotice("حجم تصویر باید حداکثر ۲ مگابایت باشد.");e.target.value="";return;}const reader=new FileReader();reader.onload=()=>setResolutionImage(String(reader.result||""));reader.readAsDataURL(file);}}/><small>یک تصویر تا حجم ۲ مگابایت انتخاب کنید.</small></label>
+            <label className="wide-field upload-image-field"><strong>افزودن عکس به مصوبه / اطلاعیه</strong><input type="file" accept="image/png,image/jpeg,image/webp,image/gif" onChange={e=>{const file=e.target.files?.[0];if(!file)return;if(!file.type.startsWith("image/")){setNotice("فقط فایل تصویری مجاز است.");e.target.value="";return;}if(file.size>2*1024*1024){setNotice("حجم تصویر باید حداکثر ۲ مگابایت باشد.");e.target.value="";return;}const reader=new FileReader();reader.onload=()=>setResolutionImage(String(reader.result||""));reader.readAsDataURL(file);}}/><small>فرمت JPG، PNG، WEBP یا GIF — حداکثر ۲ مگابایت</small></label>
             {resolutionImage&&<img className="resolution-upload-preview" src={resolutionImage} alt="پیش‌نمایش تصویر اطلاعیه"/>}
             <button className="primary">ثبت و انتشار در تابلو</button>
           </form>}
