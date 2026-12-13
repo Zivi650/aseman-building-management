@@ -67,7 +67,7 @@ export default function App() {
     try{return calculateWaterBill(Number(amount),units,includeCommon,Number(commonConsumption),commonMode);}
     catch{return [];}
   },[amount,units,includeCommon,commonConsumption,commonMode]);
-  const nav=["نمای کلی","مدیریت آب","امور مالی","ساکنان","هیئت‌مدیره","تأسیسات","خرید و تدارکات","مدیریت دسترسی","حساب کاربری و پرداخت","درخواست‌ها و گزارش‌ها","اسناد و مدارک","چک‌لیست‌ها","فضای سبز"];
+  const nav=["نمای کلی","مدیریت آب","امور مالی","ساکنان","هیئت‌مدیره","تأسیسات","خرید و تدارکات","مدیریت دسترسی","حساب کاربری و پرداخت","درخواست خرید","درخواست‌ها و گزارش‌ها","اسناد و مدارک","چک‌لیست‌ها","فضای سبز"];
   const updateUnit=(index:number,key:"previousReading"|"currentReading",value:number)=>setUnits(old=>old.map((u,i)=>i===index?{...u,[key]:value}:u));
 
   function addResident(e:FormEvent){
@@ -211,8 +211,8 @@ export default function App() {
             {["مدیر", "مسئول تأسیسات"].includes(role) ? (
               <>
                 <div className="section-heading">
-                  <div><h2>درخواست‌های تأسیسات</h2><p>ثبت خرابی، سرویس و پیگیری وضعیت تجهیزات</p></div>
-                  <span className="tag">{work.length} درخواست</span>
+                  <div><h2>درخواست‌های تأسیسات</h2><p>ثبت خرابی، سرویس و پیگیری وضعیت تجهیزات؛ درخواست خرید نیز از کارتابل خرید پیگیری می‌شود.</p></div>
+                  <button className="primary" type="button" onClick={()=>setPage("درخواست خرید")}>ثبت درخواست خرید</button><span className="tag">{work.length} درخواست</span>
                 </div>
                 <form className="card entry-form" onSubmit={addWork}>
                   <label>عنوان درخواست<input required value={workForm.title} onChange={e => setWorkForm({ ...workForm, title: e.target.value })} placeholder="مثلاً خرابی پمپ" /></label>
@@ -278,7 +278,7 @@ export default function App() {
             ) : <div className="card placeholder-panel">فقط مدیر می‌تواند دسترسی‌ها را مدیریت کند.</div>}
           </div>
         )}
-        {nav.slice(8).includes(page) && <OperationsHub page={page} role={role} />}
+        {nav.slice(8).includes(page) && <OperationsHub page={page} role={role} onPurchaseComplete={(title,amount)=>setTransactions(old=>[{id:Date.now(),title:"خرید: "+title,category:"خرید و تدارکات",amount,date:today(),account:"جاری",kind:"هزینه"},...old])} />}
         {notice&&<div className="notice" role="status">{notice}<button onClick={()=>setNotice("")} aria-label="بستن">×</button></div>}
         <p className="demo-note">نسخه نمایشی است؛ احراز هویت، ذخیره امن فایل‌ها و داده‌ها، پیامک/ایمیل دعوت و اتصال واقعی درگاه پرداخت هنوز به بک‌اند نیاز دارند.</p>
       </section>
