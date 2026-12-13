@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useMemo, useState, type FormEvent } from "react";
 import { calculateWaterBill, type WaterUnit } from "./water";
 
 type Resident = { id: number; unit: string; name: string; phone: string; role: string; };
@@ -44,7 +44,7 @@ export default function App() {
   const nav=["نمای کلی","مدیریت آب","امور مالی","ساکنان","هیئت‌مدیره","تأسیسات","خرید و تدارکات"];
   const updateUnit=(index:number,key:"previousReading"|"currentReading",value:number)=>setUnits(old=>old.map((u,i)=>i===index?{...u,[key]:value}:u));
 
-  function addResident(e:React.FormEvent){
+  function addResident(e:FormEvent){
     e.preventDefault();
     if(!residentForm.unit.trim()||!residentForm.name.trim())return;
     setResidents(old=>[...old,{...residentForm,id:Date.now()}]);
