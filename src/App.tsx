@@ -10,9 +10,9 @@ type Resolution = { id: number; title: string; detail: string; date: string; ima
 type Role = "مدیر"|"حسابدار"|"عضو هیئت‌مدیره"|"مسئول خرید"|"مسئول تأسیسات"|"مسئول فضای سبز"|"ساکن";
 
 const rolePages: Record<Role, string[]> = {
-  "مدیر": ["نمای کلی","مدیریت آب","امور مالی","ساکنان","هیئت‌مدیره","تأسیسات","خرید و تدارکات","مدیریت دسترسی","حساب کاربری و پرداخت","درخواست خرید","صندوق پیام‌ها","درخواست‌ها و گزارش‌ها","اسناد و مدارک","چک‌لیست‌ها","فضای سبز","تنظیمات ظاهری","ماشین حساب","یادداشت و یادآوری","اشتراک و تعرفه‌ها"],
-  "حسابدار": ["نمای کلی","مدیریت آب","امور مالی","هیئت‌مدیره","حساب کاربری و پرداخت","درخواست خرید","صندوق پیام‌ها","درخواست‌ها و گزارش‌ها","اسناد و مدارک","تنظیمات ظاهری","ماشین حساب","یادداشت و یادآوری","اشتراک و تعرفه‌ها"],
-  "عضو هیئت‌مدیره": ["نمای کلی","امور مالی","هیئت‌مدیره","صندوق پیام‌ها","تنظیمات ظاهری","ماشین حساب","یادداشت و یادآوری","اشتراک و تعرفه‌ها"],
+  "مدیر": ["خروجی اکسل","خروجی ورد","نمای کلی","مدیریت آب","امور مالی","ساکنان","هیئت‌مدیره","تأسیسات","خرید و تدارکات","مدیریت دسترسی","حساب کاربری و پرداخت","درخواست خرید","صندوق پیام‌ها","درخواست‌ها و گزارش‌ها","اسناد و مدارک","چک‌لیست‌ها","فضای سبز","تنظیمات ظاهری","ماشین حساب","یادداشت و یادآوری","اشتراک و تعرفه‌ها"],
+  "حسابدار": ["خروجی اکسل","خروجی ورد","نمای کلی","مدیریت آب","امور مالی","هیئت‌مدیره","حساب کاربری و پرداخت","درخواست خرید","صندوق پیام‌ها","درخواست‌ها و گزارش‌ها","اسناد و مدارک","تنظیمات ظاهری","ماشین حساب","یادداشت و یادآوری","اشتراک و تعرفه‌ها"],
+  "عضو هیئت‌مدیره": ["خروجی اکسل","خروجی ورد","نمای کلی","امور مالی","هیئت‌مدیره","صندوق پیام‌ها","تنظیمات ظاهری","ماشین حساب","یادداشت و یادآوری","اشتراک و تعرفه‌ها"],
   "مسئول خرید": ["نمای کلی","خرید و تدارکات","درخواست خرید","صندوق پیام‌ها","درخواست‌ها و گزارش‌ها","اسناد و مدارک","تنظیمات ظاهری","ماشین حساب","یادداشت و یادآوری","اشتراک و تعرفه‌ها"],
   "مسئول تأسیسات": ["نمای کلی","مدیریت آب","تأسیسات","درخواست خرید","صندوق پیام‌ها","درخواست‌ها و گزارش‌ها","چک‌لیست‌ها","تنظیمات ظاهری","ماشین حساب","یادداشت و یادآوری","اشتراک و تعرفه‌ها"],
   "مسئول فضای سبز": ["نمای کلی","درخواست خرید","صندوق پیام‌ها","درخواست‌ها و گزارش‌ها","چک‌لیست‌ها","فضای سبز","تنظیمات ظاهری","ماشین حساب","یادداشت و یادآوری","اشتراک و تعرفه‌ها"],
@@ -43,7 +43,6 @@ export default function App() {
   const [reminderDraft,setReminderDraft]=useState({text:"",when:""});
   useEffect(()=>{try{localStorage.setItem("aseman-notes",JSON.stringify(notes));}catch{}},[notes]);
   useEffect(()=>{try{localStorage.setItem("aseman-reminders",JSON.stringify(reminders));}catch{}},[reminders]);
-  useEffect(()=>{try{localStorage.setItem("aseman-resolutions",JSON.stringify(resolutions));}catch{setNotice("ذخیره اطلاعیه ناموفق بود؛ احتمالاً فضای مرورگر کافی نیست.");}},[resolutions]);
   const shellStyle={ "--app-bg": backgroundColor, "--icon-color": iconColor, backgroundImage: backgroundImage ? `linear-gradient(rgba(244,246,250,.88),rgba(244,246,250,.88)),url("${backgroundImage}")` : undefined } as CSSProperties;
   const [role,setRole]=useState<Role>("مدیر");
   const [financeForResidents,setFinanceForResidents]=useState(false);
@@ -82,6 +81,7 @@ export default function App() {
     {id:5,title:"هزینه غیرمترقبه",category:"تعمیرات",amount:1200000,date:today(),account:"فوق‌العاده",kind:"هزینه"}
   ]);
   const [resolutions,setResolutions]=useState<Resolution[]>(()=>{try{return JSON.parse(localStorage.getItem("aseman-resolutions")||"") as Resolution[];}catch{return [];} });
+  useEffect(()=>{try{localStorage.setItem("aseman-resolutions",JSON.stringify(resolutions));}catch{setNotice("ذخیره اطلاعیه ناموفق بود؛ احتمالاً فضای مرورگر کافی نیست.");}},[resolutions]);
   const [residentForm,setResidentForm]=useState({unit:"",name:"",phone:"",role:"مالک"});
   const [transactionForm,setTransactionForm]=useState({title:"",category:"شارژ",amount:"",account:"جاری" as "جاری"|"عمرانی"|"فوق‌العاده",kind:"هزینه" as "هزینه"|"دریافت"});
   const [resolutionForm,setResolutionForm]=useState({title:"",detail:""});
@@ -91,9 +91,21 @@ export default function App() {
     try{return calculateWaterBill(Number(amount),units,includeCommon,Number(commonConsumption),commonMode);}
     catch{return [];}
   },[amount,units,includeCommon,commonConsumption,commonMode]);
-  const nav=["نمای کلی","مدیریت آب","امور مالی","ساکنان","هیئت‌مدیره","تأسیسات","خرید و تدارکات","مدیریت دسترسی","حساب کاربری و پرداخت","درخواست خرید","صندوق پیام‌ها","درخواست‌ها و گزارش‌ها","اسناد و مدارک","چک‌لیست‌ها","فضای سبز","تنظیمات ظاهری","ماشین حساب","یادداشت و یادآوری","اشتراک و تعرفه‌ها"];
+  const nav=["خروجی اکسل","خروجی ورد","نمای کلی","مدیریت آب","امور مالی","ساکنان","هیئت‌مدیره","تأسیسات","خرید و تدارکات","مدیریت دسترسی","حساب کاربری و پرداخت","درخواست خرید","صندوق پیام‌ها","درخواست‌ها و گزارش‌ها","اسناد و مدارک","چک‌لیست‌ها","فضای سبز","تنظیمات ظاهری","ماشین حساب","یادداشت و یادآوری","اشتراک و تعرفه‌ها"];
   const visibleNav=nav.filter(item=>rolePages[role].includes(item));
   const updateUnit=(index:number,key:"previousReading"|"currentReading",value:number)=>setUnits(old=>old.map((u,i)=>i===index?{...u,[key]:value}:u));
+  const exportOfficeReport=(format:"excel"|"word")=>{
+    const accounts=(["جاری","عمرانی","فوق‌العاده"] as const).map(account=>({account,balance:transactions.filter(t=>t.account===account).reduce((sum,t)=>sum+(t.kind==="دریافت"?t.amount:-t.amount),0)}));
+    const rows=[["شرح","نوع","حساب","دسته‌بندی","تاریخ","مبلغ (تومان)"],...transactions.map(t=>[t.title,t.kind,t.account,t.category,t.date,String(t.amount)])];
+    const esc=(v:unknown)=>String(v??"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
+    const makeTable=(data:unknown[][])=>"<table border='1' cellspacing='0' cellpadding='6'><tbody>"+data.map((row,i)=>"<tr>"+row.map(cell=>i===0?"<th>"+esc(cell)+"</th>":"<td>"+esc(cell)+"</td>").join("")+"</tr>").join("")+"</tbody></table>";
+    const summary=makeTable([["حساب","مانده (تومان)"],...accounts.map(x=>[x.account,String(x.balance)])]);
+    const details=makeTable(rows);
+    const html="<html><head><meta charset='UTF-8'><style>body{font-family:Tahoma;direction:rtl}table{border-collapse:collapse;width:100%}th{background:#e8edf5}td,th{padding:7px;text-align:right}</style></head><body dir='rtl'><h1>گزارش مالی ساختمان آسمان</h1><p>تاریخ تهیه: "+today()+"</p><h2>خلاصه مانده حساب‌ها</h2>"+summary+"<h2>گردش مالی</h2>"+details+"</body></html>";
+    const blob=new Blob(["\\ufeff",html],{type:format==="excel"?"application/vnd.ms-excel;charset=utf-8":"application/msword;charset=utf-8"});
+    const url=URL.createObjectURL(blob);const link=document.createElement("a");link.href=url;link.download=format==="excel"?"گزارش-مالی-آسمان.xls":"گزارش-مالی-آسمان.doc";document.body.appendChild(link);link.click();link.remove();URL.revokeObjectURL(url);
+    setNotice(format==="excel"?"گزارش اکسل آماده شد.":"گزارش ورد آماده شد.");
+  };
 
   function calculateExpression(){
     const raw=calcExpression.replace(/\s/g,"");
@@ -153,12 +165,18 @@ export default function App() {
     <aside className="sidebar">
       <div className="brand"><span className="brand-mark">آ</span><div><strong>آسمان</strong><small>مدیریت هوشمند ساختمان</small></div></div>
       <div className="side-label">منوی اصلی</div>
-      <nav>{visibleNav.map((item,index)=><button key={item} className={page===item?"nav-item active":"nav-item"} onClick={()=>{setPage(item);setNotice("");}}><span>{["⌂","◉","▤","♙","♧","⚙","▣","⚿","✉","▧","✉","▤","☑","♣","⚙","◈","＋","✎","◷"][nav.indexOf(item)]}</span>{item}{item==="صندوق پیام‌ها"&&inboxUnread>0&&<b className="tag">{inboxUnread.toLocaleString("fa-IR")}</b>}</button>)}</nav>
+      <nav>{visibleNav.map((item,index)=><button key={item} className={page===item?"nav-item active":"nav-item"} onClick={()=>{setPage(item);setNotice("");}}><span>{["⇩","▤","⌂","◉","▤","♙","♧","⚙","▣","⚿","✉","▧","✉","▤","☑","♣","⚙","◈","＋","✎","◷"][nav.indexOf(item)]}</span>{item}{item==="صندوق پیام‌ها"&&inboxUnread>0&&<b className="tag">{inboxUnread.toLocaleString("fa-IR")}</b>}</button>)}</nav>
       <div className="sidebar-bottom"><span className="status-dot"/> نسخه نمایشی سامانه</div>
     </aside>
     <main className="main">
       <header className="topbar"><div><span className="eyebrow">سامانه مدیریت ساختمان آسمان</span><h1>{page}</h1></div></header>
       <section className="content">
+        {(page==="خروجی اکسل"||page==="خروجی ورد")&&<div className="card placeholder-panel">
+          <h2>دریافت گزارش‌های ساختمان</h2>
+          <p>گزارش شامل مانده سه حساب و گردش مالی ثبت‌شده است.</p>
+          <p className="hint">فایل‌ها با قالب سازگار با Microsoft Excel و Word تهیه می‌شوند. دسترسی به گزارش مالی فقط برای مدیر، حسابدار و عضو هیئت‌مدیره فعال است.</p>
+          <button className="primary" type="button" onClick={()=>exportOfficeReport(page==="خروجی اکسل"?"excel":"word")}>{page==="خروجی اکسل"?"دریافت فایل اکسل (.xls)":"دریافت فایل ورد (.doc)"}</button>
+        </div>}
         {page==="نمای کلی"&&<>
           
           <div className="welcome dashboard-welcome"><div><span className="welcome-kicker">ASeman · BUILDING MANAGEMENT</span><h2>مدیریت ساختمان، ساده و شفاف</h2><p>همه امور ساختمان در یک فضای منظم و یکپارچه.</p></div><div className="welcome-mark" aria-hidden="true">آ</div></div>
