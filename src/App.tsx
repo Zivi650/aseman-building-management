@@ -140,13 +140,14 @@ export default function App() {
             <button className="primary" onClick={()=>setWaterBillPublished(allocations.length>0 && Number(amount)>0)}>تأیید محاسبه و انتشار در کارتابل ساکنان</button>
             <p className="hint">پس از انتشار، مبلغ هر واحد بر اساس مصرف ثبت‌شده در کارتابل همان واحد نمایش داده می‌شود. در این نسخه فایل قبض و داده‌ها هنوز روی سرور ذخیره نمی‌شوند.</p>
           </div>}
-          <div className="card water-form">
+          {( ["مدیر","حسابدار"].includes(role) || role==="ساکن") && <div className="card water-form">
             <h3>{role==="ساکن"?"کارتابل آب واحد شما":"خلاصه سهم آب واحدها"}</h3>{role==="ساکن"&&<label className="field-label">واحد شما<select value={activeResidentUnit} onChange={e=>setActiveResidentUnit(e.target.value)}>{units.map(u=><option key={u.id} value={u.title.replace("واحد ","")}>{u.title}</option>)}</select></label>}
             <div className="table-wrap"><table><thead><tr><th>واحد</th><th>کارکرد کنتور</th><th>سهم مشاعات</th><th>مبلغ آب (تومان)</th><th>وضعیت</th></tr></thead><tbody>
               {units.filter(u=>role!=="ساکن" || u.title.replace("واحد ","")===activeResidentUnit).map(u=>{const i=units.findIndex(x=>x.id===u.id);return <tr key={u.id}><td>{u.title}</td><td>{allocations[i]?.consumption??"—"} مترمکعب</td><td>{allocations[i]?money(allocations[i].commonCost):"—"}</td><td className="amount">{waterBillPublished&&allocations[i]?money(allocations[i].total):"پس از انتشار قبض"}</td><td>{waterBillPublished?"منتشرشده":"در انتظار حسابدار"}</td></tr>;})}
             </tbody></table></div>
             {role==="ساکن"&&!waterBillPublished&&<p className="hint">به محض ثبت و انتشار مبلغ قبض توسط حسابدار، مبلغ قابل پرداخت در همین کارتابل نمایش داده خواهد شد.</p>}
-          </div>
+          </div>}
+          {role==="مسئول فضای سبز"&&<div className="card placeholder-panel">دسترسی به اطلاعات قرائت و سهم قبض آب برای نقش مسئول فضای سبز فعال نیست.</div>}
         </>}
         {page==="ساکنان"&&<>
           <div className="section-heading"><div><h2>مدیریت ساکنان و واحدها</h2><p>ثبت اولیه مالک یا مستأجر برای هر واحد</p></div><span className="tag">{residents.length.toLocaleString("fa-IR")} ساکن</span></div>
