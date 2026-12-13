@@ -8,6 +8,16 @@ type Transfer = { id:number; from:"جاری"|"عمرانی"|"فوق‌العاد
 
 type Resolution = { id: number; title: string; detail: string; date: string; };
 type Role = "مدیر"|"حسابدار"|"عضو هیئت‌مدیره"|"مسئول خرید"|"مسئول تأسیسات"|"مسئول فضای سبز"|"ساکن";
+
+const rolePages: Record<Role, string[]> = {
+  "مدیر": ["نمای کلی","مدیریت آب","امور مالی","ساکنان","هیئت‌مدیره","تأسیسات","خرید و تدارکات","مدیریت دسترسی","حساب کاربری و پرداخت","درخواست خرید","صندوق پیام‌ها","درخواست‌ها و گزارش‌ها","اسناد و مدارک","چک‌لیست‌ها","فضای سبز"],
+  "حسابدار": ["نمای کلی","مدیریت آب","امور مالی","هیئت‌مدیره","حساب کاربری و پرداخت","درخواست خرید","صندوق پیام‌ها","درخواست‌ها و گزارش‌ها","اسناد و مدارک"],
+  "عضو هیئت‌مدیره": ["نمای کلی","هیئت‌مدیره","صندوق پیام‌ها"],
+  "مسئول خرید": ["نمای کلی","خرید و تدارکات","درخواست خرید","صندوق پیام‌ها","درخواست‌ها و گزارش‌ها","اسناد و مدارک"],
+  "مسئول تأسیسات": ["نمای کلی","مدیریت آب","تأسیسات","درخواست خرید","صندوق پیام‌ها","درخواست‌ها و گزارش‌ها","چک‌لیست‌ها"],
+  "مسئول فضای سبز": ["نمای کلی","امور مالی","درخواست خرید","صندوق پیام‌ها","درخواست‌ها و گزارش‌ها","چک‌لیست‌ها","فضای سبز"],
+  "ساکن": ["نمای کلی","مدیریت آب","امور مالی","صندوق پیام‌ها","درخواست‌ها و گزارش‌ها"]
+};
 type WorkItem = {id:number; title:string; place:string; detail:string; priority:string; status:string; date:string};
 type BuyItem = {id:number; title:string; qty:number; cost:number; supplier:string; status:string; date:string};
 
@@ -69,6 +79,7 @@ export default function App() {
     catch{return [];}
   },[amount,units,includeCommon,commonConsumption,commonMode]);
   const nav=["نمای کلی","مدیریت آب","امور مالی","ساکنان","هیئت‌مدیره","تأسیسات","خرید و تدارکات","مدیریت دسترسی","حساب کاربری و پرداخت","درخواست خرید","صندوق پیام‌ها","درخواست‌ها و گزارش‌ها","اسناد و مدارک","چک‌لیست‌ها","فضای سبز"];
+  const visibleNav=nav.filter(item=>rolePages[role].includes(item));
   const updateUnit=(index:number,key:"previousReading"|"currentReading",value:number)=>setUnits(old=>old.map((u,i)=>i===index?{...u,[key]:value}:u));
 
   function addResident(e:FormEvent){
@@ -101,11 +112,11 @@ export default function App() {
     <aside className="sidebar">
       <div className="brand"><span className="brand-mark">آ</span><div><strong>آسمان</strong><small>مدیریت هوشمند ساختمان</small></div></div>
       <div className="side-label">منوی اصلی</div>
-      <nav>{nav.map((item,index)=><button key={item} className={page===item?"nav-item active":"nav-item"} onClick={()=>{setPage(item);setNotice("");}}><span>{["⌂","◉","▤","♙","♧","⚙","▣","⚿","✉","▧","✉","▤","☑","♣"][index]}</span>{item}{item==="صندوق پیام‌ها"&&inboxUnread>0&&<b className="tag">{inboxUnread.toLocaleString("fa-IR")}</b>}</button>)}</nav>
+      <nav>{visibleNav.map((item,index)=><button key={item} className={page===item?"nav-item active":"nav-item"} onClick={()=>{setPage(item);setNotice("");}}><span>{["⌂","◉","▤","♙","♧","⚙","▣","⚿","✉","▧","✉","▤","☑","♣"][index]}</span>{item}{item==="صندوق پیام‌ها"&&inboxUnread>0&&<b className="tag">{inboxUnread.toLocaleString("fa-IR")}</b>}</button>)}</nav>
       <div className="sidebar-bottom"><span className="status-dot"/> نسخه نمایشی سامانه</div>
     </aside>
     <main className="main">
-      <header className="topbar"><div><span className="eyebrow">پنل مدیریت</span><h1>{page}</h1></div><div className="profile"><div className="avatar">م</div><div><b>{role}</b><small>نقش آزمایشی فعال</small></div><select value={role} onChange={e=>setRole(e.target.value as Role)} aria-label="انتخاب نقش">{(["مدیر","حسابدار","عضو هیئت‌مدیره","مسئول خرید","مسئول تأسیسات","مسئول فضای سبز","ساکن"] as Role[]).map(x=><option key={x}>{x}</option>)}</select></div></header>
+      <header className="topbar"><div><span className="eyebrow">پنل مدیریت</span><h1>{page}</h1></div><div className="profile"><div className="avatar">م</div><div><b>{role}</b><small>نقش آزمایشی فعال</small></div><select value={role} onChange={e=>{const nextRole=e.target.value as Role;setRole(nextRole);if(!rolePages[nextRole].includes(page))setPage("نمای کلی");}} aria-label="انتخاب نقش">{(["مدیر","حسابدار","عضو هیئت‌مدیره","مسئول خرید","مسئول تأسیسات","مسئول فضای سبز","ساکن"] as Role[]).map(x=><option key={x}>{x}</option>)}</select></div></header>
       <section className="content">
         {page==="نمای کلی"&&<>
           <div className="welcome"><div><span className="eyebrow light">خوش آمدید</span><h2>مدیریت ساختمان، ساده و شفاف</h2><p>اطلاعات و امور ساختمان را از یک پنل یکپارچه دنبال کنید.</p></div><div className="welcome-icon">⌂</div></div>
@@ -117,7 +128,7 @@ export default function App() {
           <div className="section-heading"><div><h2>تابلوی اعلانات و مصوبات</h2><p>آخرین موارد ثبت‌شده</p></div><button className="text-button" onClick={()=>setPage("هیئت‌مدیره")}>مشاهده همه</button></div>
           <div className="card list-card">{resolutions.slice(0,3).map(r=><div className="list-row" key={r.id}><div><b>{r.title}</b><small>{r.detail||"بدون توضیحات"}</small></div><time>{r.date}</time></div>)}</div>
           <div className="section-heading spaced"><div><h2>دسترسی سریع</h2><p>ورود به بخش‌های سامانه</p></div></div>
-          <div className="quick-grid">{nav.slice(1).map((item,i)=><button className="quick-card card" key={item} onClick={()=>setPage(item)}><span>{["◉","▤","♙","♧","⚙","▣","✉","▧","▤","☑","♣"][i]}</span><b>{item}</b><small>ورود به بخش</small></button>)}</div>
+          <div className="quick-grid">{visibleNav.filter(item=>item!=="نمای کلی").map((item,i)=><button className="quick-card card" key={item} onClick={()=>setPage(item)}><span>{["◉","▤","♙","♧","⚙","▣","✉","▧","▤","☑","♣"][i]}</span><b>{item}</b><small>ورود به بخش</small></button>)}</div>
         </>}
         {page==="مدیریت آب"&&<>
           <div className="section-heading"><div><h2>قرائت کنتورها و سهم قبض آب</h2><p>ثبت قرائت توسط مسئول تأسیسات؛ نمایش سهم هر واحد به ساکن پس از انتشار قبض توسط حسابدار</p></div><span className="tag">{waterBillPublished?"قبض منتشر شده":"در انتظار انتشار قبض"}</span></div>
