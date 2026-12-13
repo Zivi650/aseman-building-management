@@ -51,8 +51,11 @@ export default function App() {
     {id:3,unit:"۳",name:"حسین کریمی",phone:"—",role:"مالک"}
   ]);
   const [transactions,setTransactions]=useState<Transaction[]>([
-    {id:1,title:"قبض آب دوره جاری",category:"آب",amount:480000,date:today()},
-    {id:2,title:"نظافت راه‌پله",category:"خدمات",amount:850000,date:today()}
+    {id:1,title:"قبض آب دوره جاری",category:"آب",amount:480000,date:today(),account:"جاری",kind:"هزینه"},
+    {id:2,title:"نظافت راه‌پله",category:"خدمات",amount:850000,date:today(),account:"جاری",kind:"هزینه"},
+    {id:3,title:"شارژ ماهانه",category:"شارژ",amount:3000000,date:today(),account:"جاری",kind:"دریافت"},
+    {id:4,title:"ذخیره تعمیرات اساسی",category:"ذخیره",amount:5000000,date:today(),account:"عمرانی",kind:"دریافت"},
+    {id:5,title:"هزینه غیرمترقبه",category:"تعمیرات",amount:1200000,date:today(),account:"فوق‌العاده",kind:"هزینه"}
   ]);
   const [resolutions,setResolutions]=useState<Resolution[]>([
     {id:1,title:"برگزاری جلسه هیئت‌مدیره",detail:"زمان جلسه از طریق تابلوی اعلانات اطلاع‌رسانی می‌شود.",date:today()}
@@ -79,7 +82,7 @@ export default function App() {
     const value=Number(transactionForm.amount);
     if(!transactionForm.title.trim()||!Number.isFinite(value)||value<=0)return;
     setTransactions(old=>[{...transactionForm,amount:value,id:Date.now(),date:today()},...old]);
-    setTransactionForm({title:"",category:"شارژ",amount:""});
+    setTransactionForm({title:"",category:"شارژ",amount:"",account:"جاری",kind:"هزینه"});
     setNotice("تراکنش به فهرست نمایشی اضافه شد.");
   }
   function addWork(e:FormEvent){e.preventDefault();if(!workForm.title.trim()||!workForm.place.trim())return;setWork(old=>[{...workForm,id:Date.now(),status:"جدید",date:today()},...old]);setWorkForm({title:"",place:"",detail:"",priority:"عادی"});setNotice("درخواست تأسیسات ثبت شد.");}
