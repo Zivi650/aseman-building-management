@@ -231,3 +231,43 @@
 .upload-image-field small{font-size:11px;color:#7e899a}
 .resolution-upload-preview,.resolution-image{width:auto;max-width:100%;max-height:360px;object-fit:contain;background:#f7f8fa}
 @media(max-width:850px){.sidebar{height:auto;position:relative;max-height:none}.sidebar nav{max-height:42vh}.app-shell{display:block}}
+
+
+/* Dashboard refresh: quieter welcome card and role switcher directly beneath it */
+.dashboard-welcome{
+  min-height:150px;margin:0 0 12px;padding:26px 32px;
+  transform:none;border:1px solid #e6eaf0;
+  background:linear-gradient(110deg,#fff 0%,#f7f9fc 68%,#f1eadb 100%);
+  color:#1d2e49;box-shadow:0 8px 24px rgba(24,38,64,.07);
+}
+.dashboard-welcome:after{inset:9px;border-color:rgba(181,149,82,.22)}
+.dashboard-welcome>div:first-child{position:relative;z-index:1}
+.dashboard-welcome .welcome-kicker{font-size:10px;letter-spacing:2px;color:#a18449;font-weight:800}
+.dashboard-welcome h2{font-size:24px;color:#1d2e49;margin:9px 0}
+.dashboard-welcome p{font-size:12px;color:#738096;margin:0}
+.welcome-mark{
+  width:82px;height:82px;display:grid;place-items:center;border-radius:24px;
+  background:linear-gradient(145deg,#fff,#e9edf4);color:#b29355;font-size:43px;font-weight:800;
+  border:1px solid #fff;box-shadow:0 8px 0 #dce2eb,0 13px 22px rgba(24,38,64,.12),inset 0 2px 4px #fff;
+  transform:rotate(-5deg);margin:0 12px 8px 0;
+}
+.role-switcher{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:12px 18px;margin:0 0 25px}
+.role-switcher>div{display:grid;gap:3px}
+.role-switcher b{font-size:12px;color:#263b5b}
+.role-switcher small{font-size:10px;color:#9a8350}
+.role-switcher label{display:flex;align-items:center;gap:10px;font-size:10px;color:#8994a5}
+.role-switcher select{border:1px solid #dfe5ed;border-radius:8px;padding:7px 10px;background:#fff;color:#24344f;font:inherit}
+.upload-image-field{grid-column:1/-1;min-width:0}
+.upload-image-field input[type=file]{display:block;width:100%;max-width:100%;padding:12px;border:1px solid #d8dee8;border-radius:9px;background:#fff}
+.upload-preview-wrap{display:flex;align-items:flex-start;gap:12px;flex-wrap:wrap}
+.resolution-upload-preview{max-width:min(100%,520px);max-height:300px}
+.resolution-form .primary{justify-self:start;min-width:180px}
+@media(max-width:620px){
+  .dashboard-welcome{min-height:130px;padding:20px}
+  .dashboard-welcome h2{font-size:18px}
+  .welcome-mark{width:58px;height:58px;font-size:30px;border-radius:17px}
+  .role-switcher{align-items:flex-start;flex-direction:column;padding:12px}
+  .role-switcher label{width:100%;justify-content:space-between}
+  .role-switcher select{max-width:58%}
+  .upload-image-field{grid-column:auto}
+}
