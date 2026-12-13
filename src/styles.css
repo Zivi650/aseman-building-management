@@ -230,7 +230,6 @@
 .upload-image-field input[type=file]{cursor:pointer;min-height:48px}
 .upload-image-field small{font-size:11px;color:#7e899a}
 .resolution-upload-preview,.resolution-image{width:auto;max-width:100%;max-height:360px;object-fit:contain;background:#f7f8fa}
-@media(max-width:850px){.sidebar{height:auto;position:relative;max-height:none}.sidebar nav{max-height:42vh}.app-shell{display:block}}
 
 
 /* Dashboard refresh: quieter welcome card and role switcher directly beneath it */
