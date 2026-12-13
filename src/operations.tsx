@@ -24,6 +24,7 @@ const initialTasks: ChecklistItem[] = [
 ];
 
 const today = () => new Date().toLocaleDateString("fa-IR");
+const money = (amount: number) => `${amount.toLocaleString("fa-IR")} تومان`;
 const canManageAccess = (role: Role) => role === "مدیر";
 const filesOf = (list: FileList | null) => list ? Array.from(list).map(file => file.name) : [];
 
