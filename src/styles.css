@@ -46,3 +46,15 @@
 .quick-card:hover{box-shadow:0 9px 24px #14233b12}
 .nav-item.active{background:#263b5b}
 .nav-item.active span{box-shadow:0 2px 8px #00000018}
+
+/* Building operations: checklists, records and access settings */
+.checklist-group{padding:18px 20px;margin:16px 0}
+.checklist-group h3{font-size:14px;margin:0 0 8px;color:#24344f}
+.checklist-row{display:flex;align-items:center;gap:12px;padding:13px 2px;border-bottom:1px solid #edf0f4;font-size:12px;cursor:pointer}
+.checklist-row:last-child{border:0}
+.checklist-row input{width:17px;height:17px;accent-color:#b29250;flex:0 0 auto}
+.checklist-row span{flex:1}
+.checklist-row small{display:block;color:#929bad;font-size:10px;margin-top:4px}
+.checklist-row b{font-size:10px;color:#9a8350;font-weight:500;white-space:nowrap}
+.empty-state{padding:24px;color:#8994a5;font-size:12px;text-align:center}
+@media(max-width:620px){.checklist-group{padding:14px}.checklist-row{gap:8px}.checklist-row b{font-size:9px}}
