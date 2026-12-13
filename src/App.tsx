@@ -351,7 +351,7 @@ export default function App() {
             ) : <div className="card placeholder-panel">فقط مدیر می‌تواند دسترسی‌ها را مدیریت کند.</div>}
           </div>
         )}
-        {nav.slice(8,16).includes(page) && <OperationsHub page={page} role={role} onUnreadChange={setInboxUnread} onPurchaseComplete={(title,amount)=>setTransactions(old=>[{id:Date.now(),title:"خرید: "+title,category:"خرید و تدارکات",amount,date:today(),account:"جاری",kind:"هزینه"},...old])} />}
+        {nav.slice(8,16).includes(page) && <OperationsHub page={page} role={role} accountBalances={(["جاری","عمرانی","فوق‌العاده"] as const).reduce((out,account)=>({...out,[account]:transactions.filter(t=>t.account===account).reduce((sum,t)=>sum+(t.kind==="دریافت"?t.amount:-t.amount),0)}),{} as Record<"جاری"|"عمرانی"|"فوق‌العاده",number>)} onUnreadChange={setInboxUnread} onPurchaseComplete={(title,amount)=>setTransactions(old=>[{id:Date.now(),title:"خرید: "+title,category:"خرید و تدارکات",amount,date:today(),account:"جاری",kind:"هزینه"},...old])} />}
         {notice&&<div className="notice" role="status">{notice}<button onClick={()=>setNotice("")} aria-label="بستن">×</button></div>}
         <p className="demo-note">نسخه نمایشی است؛ احراز هویت، ذخیره امن فایل‌ها و داده‌ها، پیامک/ایمیل دعوت و اتصال واقعی درگاه پرداخت هنوز به بک‌اند نیاز دارند.</p>
       </section>
