@@ -58,3 +58,47 @@
 .checklist-row b{font-size:10px;color:#9a8350;font-weight:500;white-space:nowrap}
 .empty-state{padding:24px;color:#8994a5;font-size:12px;text-align:center}
 @media(max-width:620px){.checklist-group{padding:14px}.checklist-row{gap:8px}.checklist-row b{font-size:9px}}
+
+
+/* Subtle 3D icon finish: raised enamel tiles with a consistent depth cue */
+.sidebar .nav-item span,
+.quick-card>span {
+  position:relative;
+  border:1px solid rgba(255,255,255,.72);
+  box-shadow:
+    0 3px 0 rgba(15,29,53,.16),
+    0 6px 12px rgba(15,29,53,.13),
+    inset 0 1px 0 rgba(255,255,255,.92),
+    inset 0 -2px 3px rgba(15,29,53,.10);
+  text-shadow:0 1px 0 rgba(255,255,255,.7),0 2px 2px rgba(15,29,53,.14);
+  transform:translateY(-1px);
+}
+.sidebar .nav-item:hover span,
+.sidebar .nav-item.active span {
+  transform:translateY(-3px) rotate(-2deg);
+  box-shadow:
+    0 5px 0 rgba(15,29,53,.18),
+    0 9px 16px rgba(15,29,53,.2),
+    inset 0 1px 0 rgba(255,255,255,.95),
+    inset 0 -2px 3px rgba(15,29,53,.12);
+}
+.quick-card>span {
+  border-color:rgba(255,255,255,.9);
+  box-shadow:
+    0 4px 0 rgba(31,45,68,.10),
+    0 8px 15px rgba(31,45,68,.12),
+    inset 0 2px 0 rgba(255,255,255,.95),
+    inset 0 -3px 5px rgba(31,45,68,.10);
+  text-shadow:0 2px 2px rgba(31,45,68,.16);
+}
+.quick-card:hover>span {
+  transform:translateY(-3px) rotate(-3deg);
+  box-shadow:
+    0 6px 0 rgba(31,45,68,.12),
+    0 12px 20px rgba(31,45,68,.16),
+    inset 0 2px 0 rgba(255,255,255,.98),
+    inset 0 -3px 5px rgba(31,45,68,.10);
+}
+@media (prefers-reduced-motion: reduce) {
+  .sidebar .nav-item span,.quick-card>span {transition:none!important}
+}
