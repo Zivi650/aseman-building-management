@@ -158,7 +158,7 @@ export default function App() {
           </form>
           <div className="card table-wrap"><table><thead><tr><th>واحد</th><th>نام</th><th>تماس</th><th>نوع سکونت</th></tr></thead><tbody>{residents.map(r=><tr key={r.id}><td>{r.unit}</td><td>{r.name}</td><td>{r.phone||"—"}</td><td><span className="soft-tag">{r.role}</span></td></tr>)}</tbody></table></div>
         </>}
-        {page==="امور مالی"&&<>{["مدیر","حسابدار"].includes(role)||(role==="ساکن"&&financeForResidents&&residentExpenseAccessOpen)?<>
+        {page==="امور مالی"&&<>{["مدیر","حسابدار","مسئول فضای سبز"].includes(role)||(role==="ساکن"&&financeForResidents&&residentExpenseAccessOpen)?<>
           <div className="section-heading"><div><h2>دفتر مالی ساختمان</h2><p>تفکیک حساب‌های جاری، عمرانی و فوق‌العاده</p></div><span className="tag">دفتر مالی</span></div>
           <div className="stats">
             {(["جاری","عمرانی","فوق‌العاده"] as const).map(account=>{const balance=transactions.filter(t=>t.account===account).reduce((s,t)=>s+(t.kind==="دریافت"?t.amount:-t.amount),0);return <article className="stat card" key={account}><span>اعتبار {account}</span><strong>{money(balance)}</strong><small>مانده بر اساس گردش ثبت‌شده</small></article>;})}
@@ -195,7 +195,7 @@ export default function App() {
               <p className="hint">در نسخه عملیاتی، بازه باید به‌صورت زمان‌دار و خودکار بسته شود؛ در این نمونه فعال/غیرفعال‌سازی دستی است.</p>
             </div>
           </>}
-          <div className="card table-wrap"><h3>فهرست کامل هزینه‌ها و گردش مالی</h3><table><thead><tr><th>شرح</th><th>نوع</th><th>حساب</th><th>دسته‌بندی</th><th>تاریخ</th><th>مبلغ</th></tr></thead><tbody>{transactions.filter(t=>["مدیر","حسابدار"].includes(role)||t.kind==="هزینه").map(t=><tr key={t.id}><td>{t.title}</td><td>{t.kind}</td><td>{t.account}</td><td>{t.category}</td><td>{t.date}</td><td className="amount">{money(t.amount)}</td></tr>)}</tbody></table></div>
+          <div className="card table-wrap"><h3>فهرست کامل هزینه‌ها و گردش مالی</h3><table><thead><tr><th>شرح</th><th>نوع</th><th>حساب</th><th>دسته‌بندی</th><th>تاریخ</th><th>مبلغ</th></tr></thead><tbody>{transactions.filter(t=>["مدیر","حسابدار","مسئول فضای سبز"].includes(role)||t.kind==="هزینه").map(t=><tr key={t.id}><td>{t.title}</td><td>{t.kind}</td><td>{t.account}</td><td>{t.category}</td><td>{t.date}</td><td className="amount">{money(t.amount)}</td></tr>)}</tbody></table></div>
           </>:<div className="card placeholder-panel">دسترسی مالی برای نقش فعلی فعال نیست یا مهلت انتشار هزینه‌ها پایان یافته است.</div>}</>}
         {page==="هیئت‌مدیره"&&<>{["مدیر","حسابدار","عضو هیئت‌مدیره"].includes(role)?<>
           <div className="section-heading"><div><h2>مصوبات و اطلاعیه‌های هیئت‌مدیره</h2><p>ثبت و نمایش موارد در تابلوی اعلانات</p></div><span className="tag">تابلوی اعلانات</span></div>
