@@ -102,3 +102,55 @@
 @media (prefers-reduced-motion: reduce) {
   .sidebar .nav-item span,.quick-card>span {transition:none!important}
 }
+
+
+/* User-controlled workspace appearance */
+.app-shell {
+  background-color: var(--app-bg, #f4f6fa);
+  background-size: cover;
+  background-position: center;
+  background-attachment: fixed;
+}
+.main { background: transparent; }
+.sidebar .nav-item span,
+.quick-card>span {
+  color: var(--icon-color, #d4b875) !important;
+}
+.appearance-panel {
+  padding: 22px;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px;
+  align-items: end;
+}
+.appearance-panel label {
+  display: grid;
+  gap: 9px;
+  color: #526078;
+  font-size: 12px;
+}
+.appearance-panel input[type="color"] {
+  width: 100%;
+  min-height: 46px;
+  padding: 4px;
+  border: 1px solid #dfe5ed;
+  border-radius: 9px;
+  background: #fff;
+  cursor: pointer;
+}
+.appearance-panel input[type="file"] {
+  width: 100%;
+  padding: 10px;
+  border: 1px dashed #cbd5e1;
+  border-radius: 9px;
+  background: #f8fafc;
+}
+.appearance-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+@media(max-width:620px) {
+  .appearance-panel { grid-template-columns: 1fr; padding: 15px; }
+}
