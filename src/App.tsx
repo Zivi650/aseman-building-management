@@ -1,4 +1,4 @@
-import { useMemo, useState, type FormEvent, type CSSProperties } from "react";
+import { useEffect, useMemo, useState, type FormEvent, type CSSProperties } from "react";
 import { calculateWaterBill, type WaterUnit } from "./water";
 import OperationsHub from "./operations";
 
@@ -10,13 +10,13 @@ type Resolution = { id: number; title: string; detail: string; date: string; };
 type Role = "مدیر"|"حسابدار"|"عضو هیئت‌مدیره"|"مسئول خرید"|"مسئول تأسیسات"|"مسئول فضای سبز"|"ساکن";
 
 const rolePages: Record<Role, string[]> = {
-  "مدیر": ["نمای کلی","مدیریت آب","امور مالی","ساکنان","هیئت‌مدیره","تأسیسات","خرید و تدارکات","مدیریت دسترسی","حساب کاربری و پرداخت","درخواست خرید","صندوق پیام‌ها","درخواست‌ها و گزارش‌ها","اسناد و مدارک","چک‌لیست‌ها","فضای سبز","تنظیمات ظاهری"],
-  "حسابدار": ["نمای کلی","مدیریت آب","امور مالی","هیئت‌مدیره","حساب کاربری و پرداخت","درخواست خرید","صندوق پیام‌ها","درخواست‌ها و گزارش‌ها","اسناد و مدارک","تنظیمات ظاهری"],
-  "عضو هیئت‌مدیره": ["نمای کلی","امور مالی","هیئت‌مدیره","صندوق پیام‌ها","تنظیمات ظاهری"],
-  "مسئول خرید": ["نمای کلی","خرید و تدارکات","درخواست خرید","صندوق پیام‌ها","درخواست‌ها و گزارش‌ها","اسناد و مدارک","تنظیمات ظاهری"],
-  "مسئول تأسیسات": ["نمای کلی","مدیریت آب","تأسیسات","درخواست خرید","صندوق پیام‌ها","درخواست‌ها و گزارش‌ها","چک‌لیست‌ها","تنظیمات ظاهری"],
-  "مسئول فضای سبز": ["نمای کلی","درخواست خرید","صندوق پیام‌ها","درخواست‌ها و گزارش‌ها","چک‌لیست‌ها","فضای سبز","تنظیمات ظاهری"],
-  "ساکن": ["نمای کلی","مدیریت آب","صندوق پیام‌ها","درخواست‌ها و گزارش‌ها","تنظیمات ظاهری"]
+  "مدیر": ["نمای کلی","مدیریت آب","امور مالی","ساکنان","هیئت‌مدیره","تأسیسات","خرید و تدارکات","مدیریت دسترسی","حساب کاربری و پرداخت","درخواست خرید","صندوق پیام‌ها","درخواست‌ها و گزارش‌ها","اسناد و مدارک","چک‌لیست‌ها","فضای سبز","تنظیمات ظاهری","ماشین حساب","یادداشت و یادآوری","اشتراک و تعرفه‌ها"],
+  "حسابدار": ["نمای کلی","مدیریت آب","امور مالی","هیئت‌مدیره","حساب کاربری و پرداخت","درخواست خرید","صندوق پیام‌ها","درخواست‌ها و گزارش‌ها","اسناد و مدارک","تنظیمات ظاهری","ماشین حساب","یادداشت و یادآوری","اشتراک و تعرفه‌ها"],
+  "عضو هیئت‌مدیره": ["نمای کلی","امور مالی","هیئت‌مدیره","صندوق پیام‌ها","تنظیمات ظاهری","ماشین حساب","یادداشت و یادآوری","اشتراک و تعرفه‌ها"],
+  "مسئول خرید": ["نمای کلی","خرید و تدارکات","درخواست خرید","صندوق پیام‌ها","درخواست‌ها و گزارش‌ها","اسناد و مدارک","تنظیمات ظاهری","ماشین حساب","یادداشت و یادآوری","اشتراک و تعرفه‌ها"],
+  "مسئول تأسیسات": ["نمای کلی","مدیریت آب","تأسیسات","درخواست خرید","صندوق پیام‌ها","درخواست‌ها و گزارش‌ها","چک‌لیست‌ها","تنظیمات ظاهری","ماشین حساب","یادداشت و یادآوری","اشتراک و تعرفه‌ها"],
+  "مسئول فضای سبز": ["نمای کلی","درخواست خرید","صندوق پیام‌ها","درخواست‌ها و گزارش‌ها","چک‌لیست‌ها","فضای سبز","تنظیمات ظاهری","ماشین حساب","یادداشت و یادآوری","اشتراک و تعرفه‌ها"],
+  "ساکن": ["نمای کلی","مدیریت آب","صندوق پیام‌ها","درخواست‌ها و گزارش‌ها","تنظیمات ظاهری","ماشین حساب","یادداشت و یادآوری","اشتراک و تعرفه‌ها"]
 };
 type WorkItem = {id:number; title:string; place:string; detail:string; priority:string; status:string; date:string};
 type BuyItem = {id:number; title:string; qty:number; cost:number; supplier:string; status:string; date:string};
@@ -35,6 +35,14 @@ export default function App() {
   const [iconColor,setIconColor]=useState("#d4b875");
   const [backgroundColor,setBackgroundColor]=useState("#f4f6fa");
   const [backgroundImage,setBackgroundImage]=useState("");
+  const [calcExpression,setCalcExpression]=useState("");
+  const [calcResult,setCalcResult]=useState("");
+  const [notes,setNotes]=useState<{id:number;text:string;date:string}[]>(()=>{try{return JSON.parse(localStorage.getItem("aseman-notes")||"[]");}catch{return [];}});
+  const [noteDraft,setNoteDraft]=useState("");
+  const [reminders,setReminders]=useState<{id:number;text:string;when:string;done:boolean}[]>(()=>{try{return JSON.parse(localStorage.getItem("aseman-reminders")||"[]");}catch{return [];}});
+  const [reminderDraft,setReminderDraft]=useState({text:"",when:""});
+  useEffect(()=>{try{localStorage.setItem("aseman-notes",JSON.stringify(notes));}catch{}},[notes]);
+  useEffect(()=>{try{localStorage.setItem("aseman-reminders",JSON.stringify(reminders));}catch{}},[reminders]);
   const shellStyle={ "--app-bg": backgroundColor, "--icon-color": iconColor, backgroundImage: backgroundImage ? `linear-gradient(rgba(244,246,250,.88),rgba(244,246,250,.88)),url("${backgroundImage}")` : undefined } as CSSProperties;
   const [role,setRole]=useState<Role>("مدیر");
   const [financeForResidents,setFinanceForResidents]=useState(false);
@@ -82,10 +90,23 @@ export default function App() {
     try{return calculateWaterBill(Number(amount),units,includeCommon,Number(commonConsumption),commonMode);}
     catch{return [];}
   },[amount,units,includeCommon,commonConsumption,commonMode]);
-  const nav=["نمای کلی","مدیریت آب","امور مالی","ساکنان","هیئت‌مدیره","تأسیسات","خرید و تدارکات","مدیریت دسترسی","حساب کاربری و پرداخت","درخواست خرید","صندوق پیام‌ها","درخواست‌ها و گزارش‌ها","اسناد و مدارک","چک‌لیست‌ها","فضای سبز","تنظیمات ظاهری"];
+  const nav=["نمای کلی","مدیریت آب","امور مالی","ساکنان","هیئت‌مدیره","تأسیسات","خرید و تدارکات","مدیریت دسترسی","حساب کاربری و پرداخت","درخواست خرید","صندوق پیام‌ها","درخواست‌ها و گزارش‌ها","اسناد و مدارک","چک‌لیست‌ها","فضای سبز","تنظیمات ظاهری","ماشین حساب","یادداشت و یادآوری","اشتراک و تعرفه‌ها"];
   const visibleNav=nav.filter(item=>rolePages[role].includes(item));
   const updateUnit=(index:number,key:"previousReading"|"currentReading",value:number)=>setUnits(old=>old.map((u,i)=>i===index?{...u,[key]:value}:u));
 
+  function calculateExpression(){
+    const raw=calcExpression.replace(/\s/g,"");
+    if(!raw||!/^[0-9+*/().%-]+$/.test(raw)){setCalcResult("عبارت نامعتبر است");return;}
+    try{
+      let i=0;
+      const number=():number=>{let sign=1;if(raw[i]==="+")i++;else if(raw[i]==="-"){sign=-1;i++;}let value:number;if(raw[i]==="("){i++;value=expression();if(raw[i]!==")")throw Error();i++;}else{const start=i;while(i<raw.length&&/[0-9.]/.test(raw[i]))i++;if(start===i)throw Error();value=Number(raw.slice(start,i));if(!Number.isFinite(value))throw Error();}return sign*value;};
+      const term=():number=>{let v=number();while(raw[i]==="*"||raw[i]==="/"||raw[i]==="%"){const op=raw[i++],n=number();if((op==="/"||op==="%")&&n===0)throw Error();v=op==="*"?v*n:op==="/"?v/n:v%n;}return v;};
+      const expression=():number=>{let v=term();while(raw[i]==="+"||raw[i]==="-"){const op=raw[i++],n=term();v=op==="+"?v+n:v-n;}return v;};
+      const result=expression();if(i!==raw.length||!Number.isFinite(result))throw Error();setCalcResult(new Intl.NumberFormat("fa-IR",{maximumFractionDigits:8}).format(result));
+    }catch{setCalcResult("عبارت نامعتبر است");}
+  }
+  function addNote(e:FormEvent){e.preventDefault();if(!noteDraft.trim())return;setNotes(old=>[{id:Date.now(),text:noteDraft.trim(),date:today()},...old]);setNoteDraft("");setNotice("یادداشت روزانه ذخیره شد.");}
+  function addReminder(e:FormEvent){e.preventDefault();if(!reminderDraft.text.trim()||!reminderDraft.when)return;setReminders(old=>[{id:Date.now(),text:reminderDraft.text.trim(),when:reminderDraft.when,done:false},...old]);setReminderDraft({text:"",when:""});setNotice("یادآوری ثبت شد.");}
   function addResident(e:FormEvent){
     e.preventDefault();
     if(!residentForm.unit.trim()||!residentForm.name.trim())return;
@@ -116,7 +137,7 @@ export default function App() {
     <aside className="sidebar">
       <div className="brand"><span className="brand-mark">آ</span><div><strong>آسمان</strong><small>مدیریت هوشمند ساختمان</small></div></div>
       <div className="side-label">منوی اصلی</div>
-      <nav>{visibleNav.map((item,index)=><button key={item} className={page===item?"nav-item active":"nav-item"} onClick={()=>{setPage(item);setNotice("");}}><span>{["⌂","◉","▤","♙","♧","⚙","▣","⚿","✉","▧","✉","▤","☑","♣","⚙","◈"][nav.indexOf(item)]}</span>{item}{item==="صندوق پیام‌ها"&&inboxUnread>0&&<b className="tag">{inboxUnread.toLocaleString("fa-IR")}</b>}</button>)}</nav>
+      <nav>{visibleNav.map((item,index)=><button key={item} className={page===item?"nav-item active":"nav-item"} onClick={()=>{setPage(item);setNotice("");}}><span>{["⌂","◉","▤","♙","♧","⚙","▣","⚿","✉","▧","✉","▤","☑","♣","⚙","◈","＋","✎","◷"][nav.indexOf(item)]}</span>{item}{item==="صندوق پیام‌ها"&&inboxUnread>0&&<b className="tag">{inboxUnread.toLocaleString("fa-IR")}</b>}</button>)}</nav>
       <div className="sidebar-bottom"><span className="status-dot"/> نسخه نمایشی سامانه</div>
     </aside>
     <main className="main">
@@ -133,6 +154,31 @@ export default function App() {
           <div className="card list-card">{resolutions.slice(0,3).map(r=><div className="list-row" key={r.id}><div><b>{r.title}</b><small>{r.detail||"بدون توضیحات"}</small></div><time>{r.date}</time></div>)}</div>
           <div className="section-heading spaced"><div><h2>دسترسی سریع</h2><p>ورود به بخش‌های سامانه</p></div></div>
           <div className="quick-grid">{visibleNav.filter(item=>item!=="نمای کلی").map((item,i)=><button className="quick-card card" key={item} onClick={()=>setPage(item)}><span>{["◉","▤","♙","♧","⚙","▣","✉","▧","▤","☑","♣","⚙","◈","♧","♣"][nav.indexOf(item)-1]}</span><b>{item}</b><small>ورود به بخش</small></button>)}</div>
+        </>}
+        {page==="ماشین حساب"&&<>
+          <div className="section-heading"><div><h2>ماشین حساب</h2><p>محاسبات روزمره با چهار عمل اصلی، درصد و پرانتز</p></div></div>
+          <div className="card calculator-panel">
+            <label>عبارت محاسباتی<input className="calculator-display" value={calcExpression} onChange={e=>setCalcExpression(e.target.value)} onKeyDown={e=>{if(e.key==="Enter")calculateExpression();}} placeholder="مثلاً 125000 + 85000 × 2"/></label>
+            <div className="calculator-keys">{["7","8","9","÷","4","5","6","×","1","2","3","−","0",".","%","+","(",")","⌫","="].map(k=><button type="button" className={k==="="?"primary":""} key={k} onClick={()=>{if(k==="="){calculateExpression();return;}if(k==="⌫"){setCalcExpression(v=>v.slice(0,-1));return;}setCalcExpression(v=>v+({"÷":"/","×":"*","−":"-"}[k]||k));}}>{k}</button>)}</div>
+            <div className="calculator-result" aria-live="polite"><span>نتیجه</span><strong>{calcResult||"—"}</strong><button type="button" className="text-button" onClick={()=>{setCalcExpression("");setCalcResult("");}}>پاک کردن</button></div>
+          </div>
+        </>}
+        {page==="یادداشت و یادآوری"&&<>
+          <div className="section-heading"><div><h2>دفتر یادداشت روزانه</h2><p>یادداشت‌ها و کارهای مهم خود را ثبت و مرور کنید.</p></div></div>
+          <form className="card entry-form personal-form" onSubmit={addNote}><label className="wide-field">یادداشت امروز<textarea rows={4} value={noteDraft} onChange={e=>setNoteDraft(e.target.value)} placeholder="یادداشت، صورت‌جلسه یا کاری که نباید فراموش شود..." required/></label><button className="primary">ذخیره یادداشت</button></form>
+          <div className="card list-card personal-list">{notes.map(n=><article className="personal-item" key={n.id}><div><small>{n.date}</small><p>{n.text}</p></div><button type="button" className="text-button" onClick={()=>setNotes(old=>old.filter(x=>x.id!==n.id))}>حذف</button></article>)}{notes.length===0&&<div className="empty-state">هنوز یادداشتی ثبت نشده است.</div>}</div>
+          <div className="section-heading spaced"><div><h2>یادآوری‌ها</h2><p>تاریخ و ساعت انجام کار را مشخص کنید.</p></div></div>
+          <form className="card entry-form personal-form" onSubmit={addReminder}><label>عنوان یادآوری<input value={reminderDraft.text} onChange={e=>setReminderDraft({...reminderDraft,text:e.target.value})} required placeholder="مثلاً پرداخت قبض"/></label><label>تاریخ و ساعت<input type="datetime-local" value={reminderDraft.when} onChange={e=>setReminderDraft({...reminderDraft,when:e.target.value})} required/></label><button className="primary">ثبت یادآوری</button></form>
+          <div className="card list-card personal-list">{reminders.map(r=><article className="personal-item" key={r.id}><label className="reminder-check"><input type="checkbox" checked={r.done} onChange={e=>setReminders(old=>old.map(x=>x.id===r.id?{...x,done:e.target.checked}:x))}/><span><b className={r.done?"completed":""}>{r.text}</b><small>{new Date(r.when).toLocaleString("fa-IR")}</small></span></label><button type="button" className="text-button" onClick={()=>setReminders(old=>old.filter(x=>x.id!==r.id))}>حذف</button></article>)}{reminders.length===0&&<div className="empty-state">هنوز یادآوری ثبت نشده است.</div>}</div>
+          <p className="hint">یادداشت‌ها و یادآوری‌ها روی همین مرورگر ذخیره می‌شوند. در این نسخه اعلان خودکار سیستم‌عامل یا همگام‌سازی با دستگاه‌های دیگر فعال نیست.</p>
+        </>}
+        {page==="اشتراک و تعرفه‌ها"&&<>
+          <div className="section-heading"><div><h2>اشتراک آسمان</h2><p>زیرساخت تعرفه‌گذاری ماهانه و سالانه برای فعال‌سازی در آینده</p></div><span className="tag">به‌زودی</span></div>
+          <div className="subscription-grid">
+            <article className="card subscription-card"><span className="tag">اشتراک ماهانه</span><h3>پرداخت ماهانه</h3><p>دسترسی به امکانات سامانه با تمدید ماهانه.</p><button className="primary" type="button" disabled>به‌زودی فعال می‌شود</button></article>
+            <article className="card subscription-card"><span className="tag">اشتراک سالانه</span><h3>پرداخت سالانه</h3><p>اشتراک یک‌ساله با امکان تعریف تخفیف در زمان عرضه.</p><button className="primary" type="button" disabled>به‌زودی فعال می‌شود</button></article>
+          </div>
+          <p className="hint">فعلاً هیچ مبلغی دریافت نمی‌شود و درگاه پرداخت یا تمدید خودکار فعال نیست. قیمت‌گذاری، دوره آزمایشی، فاکتور و اتصال امن درگاه در مرحله راه‌اندازی تجاری تعیین خواهند شد.</p>
         </>}
         {page==="تنظیمات ظاهری"&&<>
           <div className="section-heading"><div><h2>شخصی‌سازی محیط کاربری</h2><p>رنگ آیکون‌ها، رنگ زمینه و تصویر پس‌زمینه را برای کل محیط تنظیم کنید.</p></div><span className="tag">قابل استفاده در همه نقش‌ها</span></div>
