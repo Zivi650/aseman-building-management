@@ -20,61 +20,45 @@ export function calculateWaterBill(
   billAmount: number,
   units: WaterUnit[],
   includeCommonArea: boolean,
+  commonAreaConsumption = 0,
   commonAreaMode: CommonAreaMode = "equal"
 ): WaterAllocation[] {
-  if (!Number.isFinite(billAmount) || billAmount < 0) {
-    throw new Error("مبلغ قبض معتبر نیست.");
+  if (!Number.isFinite(billAmount) || billAmount < 0) throw new Error("مبلغ قبض معتبر نیست.");
+  if (!units.length) throw new Error("هیچ واحدی ثبت نشده است.");
+  if (!Number.isFinite(commonAreaConsumption) || commonAreaConsumption < 0) {
+    throw new Error("مصرف مشاعات معتبر نیست.");
   }
-  if (units.length === 0) throw new Error("هیچ واحدی ثبت نشده است.");
 
-  const consumption = units.map((unit) => {
+  const consumptions = units.map((unit) => {
     const value = unit.currentReading - unit.previousReading;
-    if (!Number.isFinite(value) || value < 0) {
-      throw new Error(`قرائت کنتور واحد ${unit.title} نامعتبر است.`);
-    }
+    if (!Number.isFinite(value) || value < 0) throw new Error(`قرائت کنتور ${unit.title} نامعتبر است.`);
     return value;
   });
+  const unitsTotal = consumptions.reduce((sum, value) => sum + value, 0);
+  const common = includeCommonArea ? commonAreaConsumption : 0;
+  const totalConsumption = unitsTotal + common;
+  if (totalConsumption <= 0) throw new Error("مجموع مصرف باید بیشتر از صفر باشد.");
 
-  const totalConsumption = consumption.reduce((sum, value) => sum + value, 0);
-  if (totalConsumption <= 0) {
-    throw new Error("مجموع مصرف باید بیشتر از صفر باشد.");
-  }
-
-  const commonConsumption = includeCommonArea
-    ? Math.max(0, totalConsumption * 0.0)
-    : 0;
-  const unitPool = billAmount;
-  const commonPool = commonConsumption;
-  const unitCosts = consumption.map((value) =>
-    (unitPool * value) / totalConsumption
-  );
-  const commonCosts = units.map(() => 0);
-
-  if (includeCommonArea && commonPool > 0) {
-    const weights =
-      commonAreaMode === "equal"
-        ? units.map(() => 1)
-        : consumption;
-    const weightTotal = weights.reduce((sum, value) => sum + value, 0);
-    weights.forEach((weight, index) => {
-      commonCosts[index] = (commonPool * weight) / weightTotal;
-    });
-  }
-
+  const commonPool = billAmount * common / totalConsumption;
+  const unitPool = billAmount - commonPool;
+  const weights = commonAreaMode === "equal" ? units.map(() => 1) : consumptions;
+  const weightTotal = weights.reduce((sum, value) => sum + value, 0);
   const round = (value: number) => Math.round((value + Number.EPSILON) * 100) / 100;
-  const rows = units.map((unit, index) => ({
-    unitId: unit.id,
-    title: unit.title,
-    consumption: consumption[index],
-    unitCost: round(unitCosts[index]),
-    commonCost: round(commonCosts[index]),
-    total: round(unitCosts[index] + commonCosts[index])
-  }));
 
-  const roundedTotal = rows.reduce((sum, row) => sum + row.total, 0);
-  const remainder = round(billAmount - roundedTotal);
-  if (rows.length && remainder !== 0) {
-    rows[rows.length - 1].total = round(rows[rows.length - 1].total + remainder);
-  }
+  const rows = units.map((unit, index) => {
+    const unitCost = unitPool * consumptions[index] / (unitsTotal || 1);
+    const commonCost = common > 0 && weightTotal > 0 ? commonPool * weights[index] / weightTotal : 0;
+    return {
+      unitId: unit.id,
+      title: unit.title,
+      consumption: consumptions[index],
+      unitCost: round(unitCost),
+      commonCost: round(commonCost),
+      total: round(unitCost + commonCost)
+    };
+  });
+
+  const remainder = round(billAmount - rows.reduce((sum, row) => sum + row.total, 0));
+  if (rows.length) rows[rows.length - 1].total = round(rows[rows.length - 1].total + remainder);
   return rows;
 }
