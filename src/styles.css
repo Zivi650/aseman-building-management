@@ -154,3 +154,38 @@
 @media(max-width:620px) {
   .appearance-panel { grid-template-columns: 1fr; padding: 15px; }
 }
+
+
+/* Personal tools and future subscription area */
+.calculator-panel { max-width: 560px; padding: 20px; }
+.calculator-panel>label { display:grid; gap:8px; color:#526078; font-size:12px; }
+.calculator-display { direction:ltr; text-align:right; font-size:22px!important; font-variant-numeric:tabular-nums; }
+.calculator-keys { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:9px; margin-top:16px; }
+.calculator-keys button { min-height:48px; border:1px solid #e1e6ed; border-radius:10px; background:#f7f9fc; color:#263750; font-size:17px; cursor:pointer; }
+.calculator-keys button:hover { background:#edf2f8; }
+.calculator-keys button.primary { background:#263b5b; color:white; border-color:#263b5b; }
+.calculator-result { display:flex; align-items:center; gap:14px; flex-wrap:wrap; border-top:1px solid #edf0f4; margin-top:16px; padding-top:14px; }
+.calculator-result span { color:#7c8798; font-size:12px; }
+.calculator-result strong { flex:1; min-width:100px; font-size:20px; color:#263b5b; overflow-wrap:anywhere; }
+.personal-form { margin-bottom:16px; }
+.personal-list { padding:4px 18px; margin-top:14px; }
+.personal-item { display:flex; align-items:flex-start; justify-content:space-between; gap:14px; padding:15px 2px; border-bottom:1px solid #edf0f4; }
+.personal-item:last-child { border-bottom:0; }
+.personal-item p { margin:6px 0 0; color:#34445d; font-size:13px; white-space:pre-wrap; overflow-wrap:anywhere; }
+.personal-item small { display:block; color:#929bad; font-size:11px; }
+.reminder-check { display:flex; align-items:flex-start; gap:10px; cursor:pointer; }
+.reminder-check input { width:17px; height:17px; margin-top:3px; accent-color:#b29250; }
+.reminder-check span { display:grid; gap:5px; }
+.completed { text-decoration:line-through; color:#929bad; }
+.subscription-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:16px; }
+.subscription-card { padding:22px; display:flex; flex-direction:column; align-items:flex-start; gap:10px; }
+.subscription-card h3 { margin:8px 0 0; color:#263b5b; }
+.subscription-card p { color:#7c8798; font-size:12px; line-height:1.9; flex:1; }
+.subscription-card button:disabled { opacity:.62; cursor:not-allowed; }
+@media(max-width:620px) {
+  .calculator-panel { padding:14px; }
+  .calculator-keys { gap:7px; }
+  .calculator-keys button { min-height:46px; }
+  .subscription-grid { grid-template-columns:1fr; }
+  .personal-list { padding:4px 12px; }
+}
