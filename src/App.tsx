@@ -41,6 +41,7 @@ export default function App() {
   const [buyForm,setBuyForm]=useState({title:"",qty:"1",cost:"",supplier:""});
   const [amount,setAmount]=useState("480000");
   const [includeCommon,setIncludeCommon]=useState(false);
+  const [inboxUnread,setInboxUnread]=useState(0);
   const [commonConsumption,setCommonConsumption]=useState("0");
   const [commonMode,setCommonMode]=useState<"equal"|"by-consumption">("equal");
   const [units,setUnits]=useState(demoUnits);
@@ -67,7 +68,7 @@ export default function App() {
     try{return calculateWaterBill(Number(amount),units,includeCommon,Number(commonConsumption),commonMode);}
     catch{return [];}
   },[amount,units,includeCommon,commonConsumption,commonMode]);
-  const nav=["نمای کلی","مدیریت آب","امور مالی","ساکنان","هیئت‌مدیره","تأسیسات","خرید و تدارکات","مدیریت دسترسی","حساب کاربری و پرداخت","درخواست خرید","درخواست‌ها و گزارش‌ها","اسناد و مدارک","چک‌لیست‌ها","فضای سبز"];
+  const nav=["نمای کلی","مدیریت آب","امور مالی","ساکنان","هیئت‌مدیره","تأسیسات","خرید و تدارکات","مدیریت دسترسی","حساب کاربری و پرداخت","درخواست خرید","صندوق پیام‌ها","درخواست‌ها و گزارش‌ها","اسناد و مدارک","چک‌لیست‌ها","فضای سبز"];
   const updateUnit=(index:number,key:"previousReading"|"currentReading",value:number)=>setUnits(old=>old.map((u,i)=>i===index?{...u,[key]:value}:u));
 
   function addResident(e:FormEvent){
@@ -100,7 +101,7 @@ export default function App() {
     <aside className="sidebar">
       <div className="brand"><span className="brand-mark">آ</span><div><strong>آسمان</strong><small>مدیریت هوشمند ساختمان</small></div></div>
       <div className="side-label">منوی اصلی</div>
-      <nav>{nav.map((item,index)=><button key={item} className={page===item?"nav-item active":"nav-item"} onClick={()=>{setPage(item);setNotice("");}}><span>{["⌂","◉","▤","♙","♧","⚙","▣","⚿","✉","▧","▤","☑","♣"][index]}</span>{item}</button>)}</nav>
+      <nav>{nav.map((item,index)=><button key={item} className={page===item?"nav-item active":"nav-item"} onClick={()=>{setPage(item);setNotice("");}}><span>{["⌂","◉","▤","♙","♧","⚙","▣","⚿","✉","▧","✉","▤","☑","♣"][index]}</span>{item}{item==="صندوق پیام‌ها"&&inboxUnread>0&&<b className="tag">{inboxUnread.toLocaleString("fa-IR")}</b>}</button>)}</nav>
       <div className="sidebar-bottom"><span className="status-dot"/> نسخه نمایشی سامانه</div>
     </aside>
     <main className="main">
@@ -278,7 +279,7 @@ export default function App() {
             ) : <div className="card placeholder-panel">فقط مدیر می‌تواند دسترسی‌ها را مدیریت کند.</div>}
           </div>
         )}
-        {nav.slice(8).includes(page) && <OperationsHub page={page} role={role} onPurchaseComplete={(title,amount)=>setTransactions(old=>[{id:Date.now(),title:"خرید: "+title,category:"خرید و تدارکات",amount,date:today(),account:"جاری",kind:"هزینه"},...old])} />}
+        {nav.slice(8).includes(page) && <OperationsHub page={page} role={role} onUnreadChange={setInboxUnread} onPurchaseComplete={(title,amount)=>setTransactions(old=>[{id:Date.now(),title:"خرید: "+title,category:"خرید و تدارکات",amount,date:today(),account:"جاری",kind:"هزینه"},...old])} />}
         {notice&&<div className="notice" role="status">{notice}<button onClick={()=>setNotice("")} aria-label="بستن">×</button></div>}
         <p className="demo-note">نسخه نمایشی است؛ احراز هویت، ذخیره امن فایل‌ها و داده‌ها، پیامک/ایمیل دعوت و اتصال واقعی درگاه پرداخت هنوز به بک‌اند نیاز دارند.</p>
       </section>
