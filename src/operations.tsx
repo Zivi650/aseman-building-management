@@ -3,6 +3,7 @@ import { useState, type FormEvent } from "react";
 type Role = "مدیر" | "حسابدار" | "عضو هیئت‌مدیره" | "مسئول خرید" | "مسئول تأسیسات" | "مسئول فضای سبز" | "ساکن";
 type UploadRecord = { id: number; title: string; category: string; author: string; files: string[]; date: string };
 type ChecklistItem = { id: number; title: string; frequency: string; owner: string; done: boolean };
+type PurchaseRequest = {id:number;title:string;qty:number;estimate:number;requester:string;detail:string;date:string;managerApproved:boolean;accountantApproved:boolean;funded:number;status:string;supplier:string;finalCost:number;documents:string[]};
 
 const frequencies = ["روزانه", "هفتگی", "ماهانه", "فصلی"];
 const initialTasks: ChecklistItem[] = [
@@ -26,7 +27,7 @@ const today = () => new Date().toLocaleDateString("fa-IR");
 const canManageAccess = (role: Role) => role === "مدیر";
 const filesOf = (list: FileList | null) => list ? Array.from(list).map(file => file.name) : [];
 
-export default function OperationsHub({ page, role }: { page: string; role: Role }) {
+export default function OperationsHub({ page, role, onPurchaseComplete }: { page: string; role: Role; onPurchaseComplete?: (title:string, amount:number)=>void }) {
   const [members, setMembers] = useState([{ id: 1, name: "علی رضایی", unit: "۱", contact: "ali@example.com", role: "ساکن" as Role, receipt: true, gateway: false }]);
   const [memberForm, setMemberForm] = useState({ name: "", unit: "", contact: "", role: "ساکن" as Role });
   const [gatewayEnabled, setGatewayEnabled] = useState(false);
@@ -37,7 +38,18 @@ export default function OperationsHub({ page, role }: { page: string; role: Role
   const [selectedFiles, setSelectedFiles] = useState<FileList | null>(null);
   const [tasks, setTasks] = useState(initialTasks);
   const [filter, setFilter] = useState("همه");
+  const [tasksForm,setTasksForm]=useState({title:"",frequency:"روزانه",owner:"مسئول تأسیسات"});
+  const [purchaseRequests,setPurchaseRequests]=useState<PurchaseRequest[]>([]);
+  const [purchaseForm,setPurchaseForm]=useState({title:"",qty:"1",estimate:"",detail:""});
+  const [purchaseFiles,setPurchaseFiles]=useState<Record<number,string[]>>({});
+  const [purchaseFinish,setPurchaseFinish]=useState<Record<number,{supplier:string;cost:string}>>({});
+  const [purchaseNotice,setPurchaseNotice]=useState("");
 
+  function addTask(e:FormEvent){e.preventDefault();if(role!=="مدیر"||!tasksForm.title.trim())return;setTasks(old=>[...old,{id:Date.now(),...tasksForm,done:false}]);setTasksForm({title:"",frequency:"روزانه",owner:"مسئول تأسیسات"});}
+  function submitPurchase(e:FormEvent){e.preventDefault();const qty=Number(purchaseForm.qty),estimate=Number(purchaseForm.estimate);if(!purchaseForm.title.trim()||!Number.isInteger(qty)||qty<1||!Number.isFinite(estimate)||estimate<=0)return;const id=Date.now();setPurchaseRequests(old=>[{id,...purchaseForm,qty,estimate,requester:role,date:today(),managerApproved:role==="مدیر",accountantApproved:false,funded:0,status:"در انتظار تأیید مدیر و تأمین اعتبار حسابدار",supplier:"",finalCost:0,documents:[]},...old]);setPurchaseForm({title:"",qty:"1",estimate:"",detail:""});setPurchaseNotice("درخواست خرید برای بررسی مدیر و حسابدار ثبت شد.");}
+  function approveManager(id:number){setPurchaseRequests(old=>old.map(x=>x.id===id?{...x,managerApproved:true,status:x.accountantApproved?"ارسال به کارتابل مسئول خرید":"در انتظار تأمین اعتبار حسابدار"}:x));}
+  function fundPurchase(id:number,budget:number){if(!Number.isFinite(budget)||budget<=0)return;setPurchaseRequests(old=>old.map(x=>x.id===id?{...x,accountantApproved:true,funded:budget,status:x.managerApproved?"ارسال به کارتابل مسئول خرید":"در انتظار تأیید مدیر"}:x));}
+  function completePurchase(id:number){const req=purchaseRequests.find(x=>x.id===id),finish=purchaseFinish[id],cost=Number(finish?.cost),docs=purchaseFiles[id]||[];if(!req||!finish?.supplier.trim()||!Number.isFinite(cost)||cost<=0||docs.length===0||cost>req.funded){setPurchaseNotice("نام فروشنده، مبلغ نهایی معتبر و سند خرید لازم است؛ مبلغ نباید از اعتبار مصوب بیشتر باشد.");return;}setPurchaseRequests(old=>old.map(x=>x.id===id?{...x,supplier:finish.supplier,finalCost:cost,documents:docs,status:"خرید تکمیل شد و هزینه ثبت گردید"}:x));onPurchaseComplete?.(req.title,cost);setPurchaseNotice("خرید تکمیل شد؛ سند به همان درخواست پیوست و هزینه به دفتر مالی ارسال شد.");}
   function addMember(e: FormEvent) {
     e.preventDefault();
     if (!memberForm.name.trim() || !memberForm.unit.trim() || !memberForm.contact.trim()) return;
@@ -108,10 +120,27 @@ export default function OperationsHub({ page, role }: { page: string; role: Role
 
   if (page === "چک‌لیست‌ها") return <div className="page-section">{["مدیر", "مسئول تأسیسات", "مسئول فضای سبز"].includes(role) ? <>
     <div className="section-heading"><div><h2>چک‌لیست وظایف دوره‌ای</h2><p>وظایف مدیر، مسئول تأسیسات و مسئول فضای سبز</p></div><span className="tag">{tasks.filter(t => t.done).length} از {tasks.length} انجام‌شده</span></div>
+    {role==="مدیر"&&<form className="card entry-form" onSubmit={addTask}><label>عنوان وظیفه جدید<input required value={tasksForm.title} onChange={e=>setTasksForm({...tasksForm,title:e.target.value})}/></label><label>تناوب<select value={tasksForm.frequency} onChange={e=>setTasksForm({...tasksForm,frequency:e.target.value})}>{frequencies.map(f=><option key={f}>{f}</option>)}</select></label><label>مسئول انجام<select value={tasksForm.owner} onChange={e=>setTasksForm({...tasksForm,owner:e.target.value})}>{(["مدیر","مسئول تأسیسات","مسئول فضای سبز"] as const).map(x=><option key={x}>{x}</option>)}</select></label><button className="primary">افزودن وظیفه به چک‌لیست</button></form>}
     <div className="card access-card"><label>نمایش دوره<select value={filter} onChange={e => setFilter(e.target.value)}><option>همه</option>{frequencies.map(f => <option key={f}>{f}</option>)}</select></label></div>
     {frequencies.filter(f => filter === "همه" || filter === f).map(f => <div className="card checklist-group" key={f}><h3>{f}</h3>{tasks.filter(t => t.frequency === f && (role === "مدیر" || t.owner === role)).map(t => <label className="checklist-row" key={t.id}><input type="checkbox" checked={t.done} onChange={e => setTasks(old => old.map(x => x.id === t.id ? { ...x, done: e.target.checked } : x))} /><span>{t.title}<small>{t.owner}</small></span><b>{t.done ? "انجام شد" : "باقی‌مانده"}</b></label>)}</div>)}
     <p className="hint">این فهرست نمونه اولیه است؛ در نسخه نهایی باید وظایف بر اساس تقویم ساختمان تکرار شوند، مسئول انجام/تأیید مشخص باشد و زمان، عکس و سابقه انجام هر کار ثبت شود.</p>
     </> : <div className="card placeholder-panel">این بخش برای مدیر، مسئول تأسیسات و مسئول فضای سبز فعال است.</div>}</div>;
+
+
+  if(page==="درخواست خرید") return <div className="page-section">
+    <div className="section-heading"><div><h2>گردش کار درخواست خرید</h2><p>ثبت نیاز، تأیید مدیر، تأمین اعتبار حسابدار، خرید و ثبت سند و هزینه</p></div><span className="tag">{purchaseRequests.length} درخواست</span></div>
+    {["مدیر","مسئول تأسیسات","مسئول فضای سبز"].includes(role)&&<form className="card entry-form" onSubmit={submitPurchase}>
+      <label>شرح کالا یا خدمت<input required value={purchaseForm.title} onChange={e=>setPurchaseForm({...purchaseForm,title:e.target.value})}/></label><label>تعداد<input type="number" min="1" step="1" required value={purchaseForm.qty} onChange={e=>setPurchaseForm({...purchaseForm,qty:e.target.value})}/></label><label>برآورد هزینه (تومان)<input type="number" min="1" required value={purchaseForm.estimate} onChange={e=>setPurchaseForm({...purchaseForm,estimate:e.target.value})}/></label><label>توضیحات<input value={purchaseForm.detail} onChange={e=>setPurchaseForm({...purchaseForm,detail:e.target.value})}/></label><button className="primary">ارسال درخواست به مدیر و حسابدار</button>
+    </form>}
+    {purchaseNotice&&<p className="hint" role="status">{purchaseNotice}</p>}
+    <div className="card table-wrap"><table><thead><tr><th>درخواست / درخواست‌کننده</th><th>تعداد و برآورد</th><th>تأیید مدیر</th><th>تأمین اعتبار حسابدار</th><th>اقدام / اسناد خرید</th><th>وضعیت</th></tr></thead><tbody>
+    {purchaseRequests.map(x=><tr key={x.id}><td><b>{x.title}</b><br/>{x.requester} · {x.date}<br/>{x.detail}</td><td>{x.qty} · {money(x.estimate)}</td>
+    <td>{x.managerApproved?"تأیید شد":role==="مدیر"?<button className="text-button" onClick={()=>approveManager(x.id)}>تأیید مدیر</button>:"در انتظار"}</td>
+    <td>{x.accountantApproved?money(x.funded):role==="حسابدار"?<><input aria-label="مبلغ اعتبار مصوب" type="number" min="1" defaultValue={x.estimate} id={"fund-"+x.id}/><button className="text-button" onClick={()=>{const el=document.getElementById("fund-"+x.id) as HTMLInputElement|null;fundPurchase(x.id,Number(el?.value));}}>تأمین اعتبار</button></>:"در انتظار"}</td>
+    <td>{x.managerApproved&&x.accountantApproved&&x.status!=="خرید تکمیل شد و هزینه ثبت گردید"&&role==="مسئول خرید"?<div><input placeholder="نام فروشنده" value={purchaseFinish[x.id]?.supplier||""} onChange={e=>setPurchaseFinish(old=>({...old,[x.id]:{supplier:e.target.value,cost:old[x.id]?.cost||""}}))}/><input type="number" min="1" placeholder="مبلغ نهایی" value={purchaseFinish[x.id]?.cost||""} onChange={e=>setPurchaseFinish(old=>({...old,[x.id]:{supplier:old[x.id]?.supplier||"",cost:e.target.value}}))}/><input type="file" multiple accept=".pdf,.jpg,.jpeg,.png,.doc,.docx,.xls,.xlsx" onChange={e=>setPurchaseFiles(old=>({...old,[x.id]:filesOf(e.target.files)}))}/><button className="text-button" onClick={()=>completePurchase(x.id)}>ثبت اتمام خرید</button></div>:x.documents.length?x.documents.join("، "):x.managerApproved&&x.accountantApproved?"در کارتابل مسئول خرید":"پس از دو تأیید"}</td>
+    <td>{x.status}{x.status==="خرید تکمیل شد و هزینه ثبت گردید"&&<><br/>فروشنده: {x.supplier}<br/>هزینه نهایی: {money(x.finalCost)}</>}</td></tr>)}</tbody></table></div>
+    <p className="hint">پس از تأیید مدیر و تأمین اعتبار حسابدار، درخواست به کارتابل مسئول خرید می‌رسد. مسئول خرید فاکتور را در همان ردیف پیوست می‌کند؛ با اتمام خرید، هزینه نهایی به دفتر مالی ارسال می‌شود. در نسخه نمایشی فایل فقط با نام ثبت می‌شود و داده‌ها پایدار نیستند؛ اعلان و ذخیره امن واقعی نیازمند بک‌اند است.</p>
+  </div>;
 
   if (page === "فضای سبز") return <div className="page-section">
     {["مدیر", "مسئول فضای سبز"].includes(role) ? <>
