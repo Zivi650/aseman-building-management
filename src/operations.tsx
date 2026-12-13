@@ -56,15 +56,15 @@ export default function OperationsHub({ page, role }: { page: string; role: Role
   }
 
   if (page === "حساب کاربری و پرداخت") return <div className="page-section">
-    {canManageAccess(role) ? <>
+    {["مدیر", "حسابدار"].includes(role) ? <>
       <div className="section-heading"><div><h2>دعوت اعضا و تعیین دسترسی</h2><p>شناسه ورود می‌تواند ایمیل یا شماره تلفن همراه باشد.</p></div><span className="tag">مدیریت مدیر</span></div>
-      <form className="card entry-form" onSubmit={addMember}>
+      {canManageAccess(role) && <form className="card entry-form" onSubmit={addMember}>
         <label>نام و نام خانوادگی<input required value={memberForm.name} onChange={e => setMemberForm({ ...memberForm, name: e.target.value })} /></label>
         <label>شماره واحد<input required value={memberForm.unit} onChange={e => setMemberForm({ ...memberForm, unit: e.target.value })} /></label>
         <label>ایمیل یا شماره موبایل<input required value={memberForm.contact} onChange={e => setMemberForm({ ...memberForm, contact: e.target.value })} placeholder="name@example.com یا 09..." /></label>
         <label>نقش<select value={memberForm.role} onChange={e => setMemberForm({ ...memberForm, role: e.target.value as Role })}>{(["ساکن", "عضو هیئت‌مدیره", "حسابدار", "مسئول خرید", "مسئول تأسیسات", "مسئول فضای سبز"] as Role[]).map(x => <option key={x}>{x}</option>)}</select></label>
         <button className="primary">افزودن عضو و آماده‌سازی دعوت</button>
-      </form>
+      </form>}
       <div className="card table-wrap"><table><thead><tr><th>نام / واحد</th><th>شناسه ورود</th><th>نقش</th><th>اجازه بارگذاری فیش</th><th>اجازه پرداخت درگاه</th></tr></thead><tbody>
         {members.map(m => <tr key={m.id}><td>{m.name} / {m.unit}</td><td>{m.contact}</td><td>{m.role}</td><td><input aria-label="اجازه بارگذاری فیش" type="checkbox" checked={m.receipt} onChange={e => setMembers(old => old.map(x => x.id === m.id ? { ...x, receipt: e.target.checked } : x))} /></td><td><input aria-label="اجازه پرداخت درگاه" type="checkbox" checked={m.gateway} disabled={!gatewayEnabled} onChange={e => setMembers(old => old.map(x => x.id === m.id ? { ...x, gateway: e.target.checked } : x))} /></td></tr>)}
       </tbody></table></div>
@@ -77,14 +77,14 @@ export default function OperationsHub({ page, role }: { page: string; role: Role
         </div>
         <p className="hint">اتصال واقعی به درگاه نیازمند انتخاب شرکت پرداخت، قرارداد، بک‌اند امن و نگهداری کلیدها در Secretهای سرور است. اطلاعات محرمانه کارت یا کلید درگاه را در این نسخه وارد نکنید. پرداخت فعلاً شبیه‌سازی نشده و تراکنش واقعی انجام نمی‌شود.</p>
       </div>
-    </> : <div className="card placeholder-panel">فقط مدیر می‌تواند اعضا و مجوزهای پرداخت را تنظیم کند.</div>}
+    </> : <div className="card placeholder-panel">فقط مدیر یا حسابدار می‌توانند تنظیمات پرداخت و مجوزها را مدیریت کنند.</div>}
   </div>;
 
   if (page === "درخواست‌ها و گزارش‌ها") return <div className="page-section">
     <div className="section-heading"><div><h2>گزارش، مشکل و مستندات تصویری</h2><p>ثبت نقاط ضعف و قوت ساختمان و بارگذاری عکس اقدامات</p></div><span className="tag">{records.length} مورد ثبت‌شده</span></div>
     <form className="card entry-form" onSubmit={addUpload}>
       <label>عنوان گزارش<input required value={uploadForm.title} onChange={e => setUploadForm({ ...uploadForm, title: e.target.value })} placeholder="مثلاً نشتی سقف پارکینگ" /></label>
-      <label>نوع گزارش<select value={uploadForm.category} onChange={e => setUploadForm({ ...uploadForm, category: e.target.value })}><option>گزارش مشکل</option><option>نقطه قوت / پیشنهاد</option><option>عکس اقدام انجام‌شده تأسیسات</option><option>رسید پرداخت ساکن</option><option>سند حسابداری</option><option>فاکتور / سند خرید</option><option>گزارش فضای سبز</option></select></label>
+      <label>نوع گزارش<select value={uploadForm.category} onChange={e => setUploadForm({ ...uploadForm, category: e.target.value })}>{(role === "ساکن" ? ["گزارش مشکل", "نقطه قوت / پیشنهاد", "رسید پرداخت ساکن"] : role === "مسئول تأسیسات" ? ["عکس اقدام انجام‌شده تأسیسات", "گزارش مشکل"] : role === "حسابدار" ? ["رسید پرداخت ساکن", "سند حسابداری"] : role === "مسئول خرید" ? ["فاکتور / سند خرید"] : role === "مسئول فضای سبز" ? ["گزارش فضای سبز"] : ["گزارش مشکل", "نقطه قوت / پیشنهاد", "عکس اقدام انجام‌شده تأسیسات", "رسید پرداخت ساکن", "سند حسابداری", "فاکتور / سند خرید", "گزارش فضای سبز"]).map(x => <option key={x}>{x}</option>)}</select></label>
       <label className="wide-field">توضیحات<input value={uploadForm.detail} onChange={e => setUploadForm({ ...uploadForm, detail: e.target.value })} placeholder="محل، شرح مشکل یا اقدام انجام‌شده" /></label>
       <label className="wide-field">انتخاب عکس یا سند<input id="operation-files" type="file" multiple accept="image/*,.pdf,.doc,.docx,.xls,.xlsx" onChange={e => setSelectedFiles(e.target.files)} required /></label>
       <button className="primary">ثبت گزارش و فایل‌ها</button>
@@ -106,12 +106,12 @@ export default function OperationsHub({ page, role }: { page: string; role: Role
     </> : <div className="card placeholder-panel">این بخش برای مدیر، حسابدار و مسئول خرید فعال است.</div>}
   </div>;
 
-  if (page === "چک‌لیست‌ها") return <div className="page-section">
+  if (page === "چک‌لیست‌ها") return <div className="page-section">{["مدیر", "مسئول تأسیسات", "مسئول فضای سبز"].includes(role) ? <>
     <div className="section-heading"><div><h2>چک‌لیست وظایف دوره‌ای</h2><p>وظایف مدیر، مسئول تأسیسات و مسئول فضای سبز</p></div><span className="tag">{tasks.filter(t => t.done).length} از {tasks.length} انجام‌شده</span></div>
     <div className="card access-card"><label>نمایش دوره<select value={filter} onChange={e => setFilter(e.target.value)}><option>همه</option>{frequencies.map(f => <option key={f}>{f}</option>)}</select></label></div>
-    {frequencies.filter(f => filter === "همه" || filter === f).map(f => <div className="card checklist-group" key={f}><h3>{f}</h3>{tasks.filter(t => t.frequency === f).map(t => <label className="checklist-row" key={t.id}><input type="checkbox" checked={t.done} onChange={e => setTasks(old => old.map(x => x.id === t.id ? { ...x, done: e.target.checked } : x))} /><span>{t.title}<small>{t.owner}</small></span><b>{t.done ? "انجام شد" : "باقی‌مانده"}</b></label>)}</div>)}
+    {frequencies.filter(f => filter === "همه" || filter === f).map(f => <div className="card checklist-group" key={f}><h3>{f}</h3>{tasks.filter(t => t.frequency === f && (role === "مدیر" || t.owner === role)).map(t => <label className="checklist-row" key={t.id}><input type="checkbox" checked={t.done} onChange={e => setTasks(old => old.map(x => x.id === t.id ? { ...x, done: e.target.checked } : x))} /><span>{t.title}<small>{t.owner}</small></span><b>{t.done ? "انجام شد" : "باقی‌مانده"}</b></label>)}</div>)}
     <p className="hint">این فهرست نمونه اولیه است؛ در نسخه نهایی باید وظایف بر اساس تقویم ساختمان تکرار شوند، مسئول انجام/تأیید مشخص باشد و زمان، عکس و سابقه انجام هر کار ثبت شود.</p>
-  </div>;
+    </> : <div className="card placeholder-panel">این بخش برای مدیر، مسئول تأسیسات و مسئول فضای سبز فعال است.</div>}</div>;
 
   if (page === "فضای سبز") return <div className="page-section">
     {["مدیر", "مسئول فضای سبز"].includes(role) ? <>
