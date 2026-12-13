@@ -15,12 +15,14 @@ export default function App() {
   const [page, setPage] = useState("نمای کلی");
   const [amount, setAmount] = useState("480000");
   const [includeCommon, setIncludeCommon] = useState(false);
+  const [commonConsumption, setCommonConsumption] = useState("0");
+  const [commonMode, setCommonMode] = useState<"equal" | "by-consumption">("equal");
   const [units, setUnits] = useState(demoUnits);
   const [notice, setNotice] = useState("");
 
   const allocations = useMemo(() => {
     try {
-      return calculateWaterBill(Number(amount), units, includeCommon);
+      return calculateWaterBill(Number(amount), units, includeCommon, Number(commonConsumption), commonMode);
     } catch {
       return [];
     }
@@ -46,9 +48,9 @@ export default function App() {
             <div className="water-form card">
               <label>مبلغ کل قبض (تومان)<input value={amount} inputMode="numeric" onChange={(e) => setAmount(e.target.value.replace(/[^0-9]/g, ""))} /></label>
               <label className="check-row"><input type="checkbox" checked={includeCommon} onChange={(e) => setIncludeCommon(e.target.checked)} /> احتساب مصرف مشاعات</label>
-              <p className="hint">در این نسخه، مصرف مشاعات جداگانه ثبت نشده است؛ برای محاسبه سهم مشاعات باید مقدار آن به فرم افزوده شود.</p>
-              <div className="table-wrap"><table><thead><tr><th>واحد</th><th>قرائت قبلی</th><th>قرائت فعلی</th><th>مصرف</th><th>مبلغ قابل پرداخت</th></tr></thead><tbody>
-                {units.map((unit, index) => <tr key={unit.id}><td>{unit.title}</td><td><input className="table-input" type="number" value={unit.previousReading} onChange={(e) => setUnits((old) => old.map((u, i) => i === index ? {...u, previousReading: Number(e.target.value)} : u))} /></td><td><input className="table-input" type="number" value={unit.currentReading} onChange={(e) => setUnits((old) => old.map((u, i) => i === index ? {...u, currentReading: Number(e.target.value)} : u))} /></td><td>{allocations[index]?.consumption ?? "—"}</td><td className="amount">{allocations[index] ? money(allocations[index].total) : "—"}</td></tr>)}
+              <div className="common-controls"><label>مصرف کنتور مشاعات (مترمکعب)<input type="number" min="0" value={commonConsumption} onChange={(e) => setCommonConsumption(e.target.value)} disabled={!includeCommon} /></label><label>روش تقسیم هزینه مشاعات<select value={commonMode} onChange={(e) => setCommonMode(e.target.value as "equal" | "by-consumption")} disabled={!includeCommon}><option value="equal">مساوی بین واحدها</option><option value="by-consumption">متناسب با مصرف واحدها</option></select></label></div><p className="hint">با فعال‌کردن مشاعات، مصرف کنتور مشاعات از کل مصرف کسر و هزینه آن طبق روش انتخابی توزیع می‌شود.</p>
+              <div className="table-wrap"><table><thead><tr><th>واحد</th><th>قرائت قبلی</th><th>قرائت فعلی</th><th>مصرف</th><th>سهم مشاعات</th><th>مبلغ قابل پرداخت</th></tr></thead><tbody>
+                {units.map((unit, index) => <tr key={unit.id}><td>{unit.title}</td><td><input className="table-input" type="number" value={unit.previousReading} onChange={(e) => setUnits((old) => old.map((u, i) => i === index ? {...u, previousReading: Number(e.target.value)} : u))} /></td><td><input className="table-input" type="number" value={unit.currentReading} onChange={(e) => setUnits((old) => old.map((u, i) => i === index ? {...u, currentReading: Number(e.target.value)} : u))} /></td><td>{allocations[index]?.consumption ?? "—"}</td><td>{allocations[index] ? money(allocations[index].commonCost) : "—"}</td><td className="amount">{allocations[index] ? money(allocations[index].total) : "—"}</td></tr>)}
               </tbody></table></div>
               <div className="form-footer"><span>جمع تخصیص: <b>{money(allocations.reduce((sum, row) => sum + row.total, 0))}</b></span><button className="primary" onClick={() => setNotice("محاسبه انجام شد؛ این نسخه نمایشی هنوز اطلاعات را ذخیره نمی‌کند.")}>محاسبه و بررسی</button></div>
               {notice && <p className="notice">{notice}</p>}
