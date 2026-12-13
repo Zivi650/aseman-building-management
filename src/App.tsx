@@ -86,7 +86,7 @@ export default function App() {
     <aside className="sidebar">
       <div className="brand"><span className="brand-mark">آ</span><div><strong>آسمان</strong><small>مدیریت هوشمند ساختمان</small></div></div>
       <div className="side-label">منوی اصلی</div>
-      <nav>{nav.map((item,index)=><button key={item} className={page===item?"nav-item active":"nav-item"} onClick={()=>{setPage(item);setNotice("");}}><span>{["⌂","◉","▤","♙","♧","⚙","▣","⚿"][index]}</span>{item}</button>)}</nav>
+      <nav>{nav.map((item,index)=><button key={item} className={page===item?"nav-item active":"nav-item"} onClick={()=>{setPage(item);setNotice("");}}><span>{["⌂","◉","▤","♙","♧","⚙","▣","⚿","✉","▧","▤","☑","♣"][index]}</span>{item}</button>)}</nav>
       <div className="sidebar-bottom"><span className="status-dot"/> نسخه نمایشی سامانه</div>
     </aside>
     <main className="main">
@@ -102,7 +102,7 @@ export default function App() {
           <div className="section-heading"><div><h2>تابلوی اعلانات و مصوبات</h2><p>آخرین موارد ثبت‌شده</p></div><button className="text-button" onClick={()=>setPage("هیئت‌مدیره")}>مشاهده همه</button></div>
           <div className="card list-card">{resolutions.slice(0,3).map(r=><div className="list-row" key={r.id}><div><b>{r.title}</b><small>{r.detail||"بدون توضیحات"}</small></div><time>{r.date}</time></div>)}</div>
           <div className="section-heading spaced"><div><h2>دسترسی سریع</h2><p>ورود به بخش‌های سامانه</p></div></div>
-          <div className="quick-grid">{nav.slice(1).map((item,i)=><button className="quick-card card" key={item} onClick={()=>setPage(item)}><span>{["◉","▤","♙","♧","⚙","▣"][i]}</span><b>{item}</b><small>ورود به بخش</small></button>)}</div>
+          <div className="quick-grid">{nav.slice(1).map((item,i)=><button className="quick-card card" key={item} onClick={()=>setPage(item)}><span>{["◉","▤","♙","♧","⚙","▣","✉","▧","▤","☑","♣"][i]}</span><b>{item}</b><small>ورود به بخش</small></button>)}</div>
         </>}
         {page==="مدیریت آب"&&<>
           <div className="section-heading"><div><h2>محاسبه و تقسیم قبض آب</h2><p>هزینه بر اساس مصرف واقعی کنتور واحدها و مشاعات</p></div><span className="tag">محاسبه آزمایشی</span></div>
