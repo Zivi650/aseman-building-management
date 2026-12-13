@@ -6,7 +6,7 @@ type Resident = { id: number; unit: string; name: string; phone: string; role: s
 type Transaction = { id: number; title: string; category: string; amount: number; date: string; account: "جاری"|"عمرانی"|"فوق‌العاده"; kind: "هزینه"|"دریافت"; };
 type Transfer = { id:number; from:"جاری"|"عمرانی"|"فوق‌العاده"; to:"جاری"|"عمرانی"|"فوق‌العاده"; amount:number; detail:string; boardVotes:number[]; managerApproved:boolean; accountantApproved:boolean; status:string; };
 
-type Resolution = { id: number; title: string; detail: string; date: string; };
+type Resolution = { id: number; title: string; detail: string; date: string; image?: string; };
 type Role = "مدیر"|"حسابدار"|"عضو هیئت‌مدیره"|"مسئول خرید"|"مسئول تأسیسات"|"مسئول فضای سبز"|"ساکن";
 
 const rolePages: Record<Role, string[]> = {
@@ -86,6 +86,8 @@ export default function App() {
   const [residentForm,setResidentForm]=useState({unit:"",name:"",phone:"",role:"مالک"});
   const [transactionForm,setTransactionForm]=useState({title:"",category:"شارژ",amount:"",account:"جاری" as "جاری"|"عمرانی"|"فوق‌العاده",kind:"هزینه" as "هزینه"|"دریافت"});
   const [resolutionForm,setResolutionForm]=useState({title:"",detail:""});
+  const [resolutionImage,setResolutionImage]=useState("");
+  const [noteDate,setNoteDate]=useState(()=>new Date().toISOString().slice(0,10));
   const allocations=useMemo(()=>{
     try{return calculateWaterBill(Number(amount),units,includeCommon,Number(commonConsumption),commonMode);}
     catch{return [];}
@@ -105,7 +107,7 @@ export default function App() {
       const result=expression();if(i!==raw.length||!Number.isFinite(result))throw Error();setCalcResult(new Intl.NumberFormat("fa-IR",{maximumFractionDigits:8}).format(result));
     }catch{setCalcResult("عبارت نامعتبر است");}
   }
-  function addNote(e:FormEvent){e.preventDefault();if(!noteDraft.trim())return;setNotes(old=>[{id:Date.now(),text:noteDraft.trim(),date:today()},...old]);setNoteDraft("");setNotice("یادداشت روزانه ذخیره شد.");}
+  function addNote(e:FormEvent){e.preventDefault();if(!noteDraft.trim())return;setNotes(old=>[{id:Date.now(),text:noteDraft.trim(),date:new Date(noteDate+"T12:00:00").toLocaleDateString("fa-IR")},...old]);setNoteDraft("");setNoteDate(new Date().toISOString().slice(0,10));setNotice("یادداشت روزانه ذخیره شد.");}
   function addReminder(e:FormEvent){e.preventDefault();if(!reminderDraft.text.trim()||!reminderDraft.when)return;setReminders(old=>[{id:Date.now(),text:reminderDraft.text.trim(),when:reminderDraft.when,done:false},...old]);setReminderDraft({text:"",when:""});setNotice("یادآوری ثبت شد.");}
   function addResident(e:FormEvent){
     e.preventDefault();
@@ -128,8 +130,8 @@ export default function App() {
   function addResolution(e:React.FormEvent){
     e.preventDefault();
     if(!resolutionForm.title.trim())return;
-    setResolutions(old=>[{...resolutionForm,id:Date.now(),date:today()},...old]);
-    setResolutionForm({title:"",detail:""});
+    setResolutions(old=>[{...resolutionForm,id:Date.now(),date:today(),...(resolutionImage?{image:resolutionImage}:{})},...old]);
+    setResolutionForm({title:"",detail:""});setResolutionImage("");
     setNotice("مصوبه در تابلوی نمایشی ثبت شد.");
   }
 
@@ -144,14 +146,15 @@ export default function App() {
       <header className="topbar"><div><span className="eyebrow">پنل مدیریت</span><h1>{page}</h1></div><div className="profile"><div className="avatar">م</div><div><b>{role}</b><small>نقش آزمایشی فعال</small></div><select value={role} onChange={e=>{const nextRole=e.target.value as Role;setRole(nextRole);if(!rolePages[nextRole].includes(page))setPage("نمای کلی");}} aria-label="انتخاب نقش">{(["مدیر","حسابدار","عضو هیئت‌مدیره","مسئول خرید","مسئول تأسیسات","مسئول فضای سبز","ساکن"] as Role[]).map(x=><option key={x}>{x}</option>)}</select></div></header>
       <section className="content">
         {page==="نمای کلی"&&<>
-          <div className="welcome"><div><span className="eyebrow light">خوش آمدید</span><h2>مدیریت ساختمان، ساده و شفاف</h2><p>اطلاعات و امور ساختمان را از یک پنل یکپارچه دنبال کنید.</p></div><div className="welcome-icon">⌂</div></div>
+          
           <div className="stats">
             <article className="stat card"><span>واحدهای تعریف‌شده</span><strong>{units.length.toLocaleString("fa-IR")}</strong><small>نمونه اولیه</small></article>
             <article className="stat card"><span>ساکنان ثبت‌شده</span><strong>{residents.length.toLocaleString("fa-IR")}</strong><small>در فهرست نمایشی</small></article>
             <article className="stat card"><span>تراکنش‌های ثبت‌شده</span><strong>{transactions.length.toLocaleString("fa-IR")}</strong><small>در این نشست</small></article>
           </div>
           <div className="section-heading"><div><h2>تابلوی اعلانات و مصوبات</h2><p>آخرین موارد ثبت‌شده</p></div><button className="text-button" onClick={()=>setPage("هیئت‌مدیره")}>مشاهده همه</button></div>
-          <div className="card list-card">{resolutions.slice(0,3).map(r=><div className="list-row" key={r.id}><div><b>{r.title}</b><small>{r.detail||"بدون توضیحات"}</small></div><time>{r.date}</time></div>)}</div>
+          <div className="card list-card dashboard-notice-board">{resolutions.slice(0,3).map(r=><article className="resolution-item" key={r.id}><div className="resolution-date">{r.date}</div><h3>{r.title}</h3><p>{r.detail||"بدون توضیحات"}</p>{r.image&&<img className="resolution-image" src={r.image} alt={"تصویر "+r.title}/>}</article>)}{resolutions.length===0&&<div className="empty-state">هنوز اطلاعیه‌ای ثبت نشده است.</div>}</div>
+          <div className="welcome dashboard-welcome"><div><span className="eyebrow light">خوش آمدید</span><h2>به آسمان خوش آمدید</h2><p>همه امور ساختمان، شفاف و منظم در یک نگاه.</p></div><div className="welcome-icon">⌂</div></div>
           <div className="section-heading spaced"><div><h2>دسترسی سریع</h2><p>ورود به بخش‌های سامانه</p></div></div>
           <div className="quick-grid">{visibleNav.filter(item=>item!=="نمای کلی").map((item,i)=><button className="quick-card card" key={item} onClick={()=>setPage(item)}><span>{["◉","▤","♙","♧","⚙","▣","✉","▧","▤","☑","♣","⚙","◈","♧","♣"][nav.indexOf(item)-1]}</span><b>{item}</b><small>ورود به بخش</small></button>)}</div>
         </>}
@@ -165,7 +168,7 @@ export default function App() {
         </>}
         {page==="یادداشت و یادآوری"&&<>
           <div className="section-heading"><div><h2>دفتر یادداشت روزانه</h2><p>یادداشت‌ها و کارهای مهم خود را ثبت و مرور کنید.</p></div></div>
-          <form className="card entry-form personal-form" onSubmit={addNote}><label className="wide-field">یادداشت امروز<textarea rows={4} value={noteDraft} onChange={e=>setNoteDraft(e.target.value)} placeholder="یادداشت، صورت‌جلسه یا کاری که نباید فراموش شود..." required/></label><button className="primary">ذخیره یادداشت</button></form>
+          <form className="card entry-form personal-form" onSubmit={addNote}><label>تاریخ یادداشت<input type="date" value={noteDate} onChange={e=>setNoteDate(e.target.value)} required/></label><label className="wide-field">متن یادداشت<textarea rows={4} value={noteDraft} onChange={e=>setNoteDraft(e.target.value)} placeholder="یادداشت، صورت‌جلسه یا کاری که نباید فراموش شود..." required/></label><button className="primary">ذخیره یادداشت</button></form>
           <div className="card list-card personal-list">{notes.map(n=><article className="personal-item" key={n.id}><div><small>{n.date}</small><p>{n.text}</p></div><button type="button" className="text-button" onClick={()=>setNotes(old=>old.filter(x=>x.id!==n.id))}>حذف</button></article>)}{notes.length===0&&<div className="empty-state">هنوز یادداشتی ثبت نشده است.</div>}</div>
           <div className="section-heading spaced"><div><h2>یادآوری‌ها</h2><p>تاریخ و ساعت انجام کار را مشخص کنید.</p></div></div>
           <form className="card entry-form personal-form" onSubmit={addReminder}><label>عنوان یادآوری<input value={reminderDraft.text} onChange={e=>setReminderDraft({...reminderDraft,text:e.target.value})} required placeholder="مثلاً پرداخت قبض"/></label><label>تاریخ و ساعت<input type="datetime-local" value={reminderDraft.when} onChange={e=>setReminderDraft({...reminderDraft,when:e.target.value})} required/></label><button className="primary">ثبت یادآوری</button></form>
@@ -277,9 +280,11 @@ export default function App() {
           {["مدیر","عضو هیئت‌مدیره"].includes(role)&&<form className="card entry-form resolution-form" onSubmit={addResolution}>
             <label>عنوان مصوبه یا اطلاعیه<input value={resolutionForm.title} onChange={e=>setResolutionForm({...resolutionForm,title:e.target.value})} placeholder="عنوان جلسه یا تصمیم" required/></label>
             <label className="wide-field">توضیحات<textarea value={resolutionForm.detail} onChange={e=>setResolutionForm({...resolutionForm,detail:e.target.value})} rows={3} placeholder="متن مصوبه و جزئیات"/></label>
+            <label className="wide-field">تصویر یا عکس اطلاعیه<input type="file" accept="image/*" onChange={e=>{const file=e.target.files?.[0];if(!file)return;if(file.size>2*1024*1024){setNotice("حجم تصویر باید حداکثر ۲ مگابایت باشد.");e.target.value="";return;}const reader=new FileReader();reader.onload=()=>setResolutionImage(String(reader.result||""));reader.readAsDataURL(file);}}/><small>یک تصویر تا حجم ۲ مگابایت انتخاب کنید.</small></label>
+            {resolutionImage&&<img className="resolution-upload-preview" src={resolutionImage} alt="پیش‌نمایش تصویر اطلاعیه"/>}
             <button className="primary">ثبت و انتشار در تابلو</button>
           </form>}
-          <div className="card list-card">{resolutions.map(r=><article className="resolution-item" key={r.id}><div className="resolution-date">{r.date}</div><h3>{r.title}</h3><p>{r.detail||"بدون توضیحات تکمیلی"}</p></article>)}</div>
+          <div className="card list-card">{resolutions.map(r=><article className="resolution-item" key={r.id}><div className="resolution-date">{r.date}</div><h3>{r.title}</h3><p>{r.detail||"بدون توضیحات تکمیلی"}</p>{r.image&&<img className="resolution-image" src={r.image} alt={"تصویر "+r.title}/>}</article>)}</div>
           </>:<div className="card placeholder-panel">این بخش برای مدیر، حسابدار و عضو هیئت‌مدیره فعال است.</div>}</>}
         {page === "تأسیسات" && (
           <div className="page-section">
