@@ -43,6 +43,7 @@ export default function App() {
   const [reminderDraft,setReminderDraft]=useState({text:"",when:""});
   useEffect(()=>{try{localStorage.setItem("aseman-notes",JSON.stringify(notes));}catch{}},[notes]);
   useEffect(()=>{try{localStorage.setItem("aseman-reminders",JSON.stringify(reminders));}catch{}},[reminders]);
+  useEffect(()=>{try{localStorage.setItem("aseman-resolutions",JSON.stringify(resolutions));}catch{setNotice("ذخیره اطلاعیه ناموفق بود؛ احتمالاً فضای مرورگر کافی نیست.");}},[resolutions]);
   const shellStyle={ "--app-bg": backgroundColor, "--icon-color": iconColor, backgroundImage: backgroundImage ? `linear-gradient(rgba(244,246,250,.88),rgba(244,246,250,.88)),url("${backgroundImage}")` : undefined } as CSSProperties;
   const [role,setRole]=useState<Role>("مدیر");
   const [financeForResidents,setFinanceForResidents]=useState(false);
@@ -80,9 +81,7 @@ export default function App() {
     {id:4,title:"ذخیره تعمیرات اساسی",category:"ذخیره",amount:5000000,date:today(),account:"عمرانی",kind:"دریافت"},
     {id:5,title:"هزینه غیرمترقبه",category:"تعمیرات",amount:1200000,date:today(),account:"فوق‌العاده",kind:"هزینه"}
   ]);
-  const [resolutions,setResolutions]=useState<Resolution[]>([
-    {id:1,title:"برگزاری جلسه هیئت‌مدیره",detail:"زمان جلسه از طریق تابلوی اعلانات اطلاع‌رسانی می‌شود.",date:today()}
-  ]);
+  const [resolutions,setResolutions]=useState<Resolution[]>(()=>{try{return JSON.parse(localStorage.getItem("aseman-resolutions")||"") as Resolution[];}catch{return [];} });
   const [residentForm,setResidentForm]=useState({unit:"",name:"",phone:"",role:"مالک"});
   const [transactionForm,setTransactionForm]=useState({title:"",category:"شارژ",amount:"",account:"جاری" as "جاری"|"عمرانی"|"فوق‌العاده",kind:"هزینه" as "هزینه"|"دریافت"});
   const [resolutionForm,setResolutionForm]=useState({title:"",detail:""});
@@ -127,13 +126,28 @@ export default function App() {
   function addWork(e:FormEvent){e.preventDefault();if(!workForm.title.trim()||!workForm.place.trim())return;setWork(old=>[{...workForm,id:Date.now(),status:"جدید",date:today()},...old]);setWorkForm({title:"",place:"",detail:"",priority:"عادی"});setNotice("درخواست تأسیسات ثبت شد.");}
   function addBuy(e:FormEvent){e.preventDefault();const qty=Number(buyForm.qty),cost=Number(buyForm.cost);if(!buyForm.title.trim()||!Number.isInteger(qty)||qty<1||!Number.isFinite(cost)||cost<0)return;setBuy(old=>[{...buyForm,qty,cost,id:Date.now(),status:"در انتظار تأیید",date:today()},...old]);setBuyForm({title:"",qty:"1",cost:"",supplier:""});setNotice("درخواست خرید ثبت شد.");}
   function addMember(e:FormEvent){e.preventDefault();if(!boardName.trim())return;setBoard(old=>[...old,{id:Date.now(),name:boardName.trim(),active:true}]);setBoardName("");setNotice("عضو با دسترسی فعال اضافه شد.");}
+  function handleResolutionImage(file?:File){
+    if(!file)return;
+    if(!["image/jpeg","image/png","image/webp","image/gif"].includes(file.type)){setNotice("فرمت مجاز: JPG، PNG، WEBP یا GIF.");return;}
+    if(file.size>1500*1024){setNotice("برای جلوگیری از خطای ذخیره مرورگر، حجم عکس باید حداکثر ۱.۵ مگابایت باشد.");return;}
+    const reader=new FileReader();
+    reader.onerror=()=>setNotice("خواندن فایل تصویر ناموفق بود؛ لطفاً عکس دیگری انتخاب کنید.");
+    reader.onload=()=>{if(typeof reader.result==="string"&&reader.result.startsWith("data:image/")){setResolutionImage(reader.result);setNotice("عکس با موفقیت انتخاب شد؛ پیش‌نمایش را بررسی و سپس ثبت کنید.");}else setNotice("فایل انتخاب‌شده تصویر معتبر نیست.");};
+    reader.readAsDataURL(file);
+  }
   function addResolution(e:React.FormEvent){
     e.preventDefault();
     if(!resolutionForm.title.trim())return;
     setResolutions(old=>[{...resolutionForm,id:Date.now(),date:today(),...(resolutionImage?{image:resolutionImage}:{})},...old]);
     setResolutionForm({title:"",detail:""});setResolutionImage("");
-    setNotice("مصوبه در تابلوی نمایشی ثبت شد.");
+    setNotice("اطلاعیه در تابلو ثبت شد.");
   }
+  const resolutionComposer=(<form className="card entry-form resolution-form" onSubmit={addResolution}>
+    <label>عنوان مصوبه یا اطلاعیه<input value={resolutionForm.title} onChange={e=>setResolutionForm({...resolutionForm,title:e.target.value})} placeholder="عنوان مصوبه یا اطلاعیه" required/></label>
+    <label className="wide-field">توضیحات<textarea value={resolutionForm.detail} onChange={e=>setResolutionForm({...resolutionForm,detail:e.target.value})} rows={3} placeholder="متن مصوبه و جزئیات"/></label>
+    <div className="wide-field upload-image-field"><strong>افزودن عکس به اطلاعیه یا مصوبه</strong><input type="file" accept=".jpg,.jpeg,.png,.webp,.gif,image/jpeg,image/png,image/webp,image/gif" onChange={e=>handleResolutionImage(e.target.files?.[0])}/><small>پس از انتخاب عکس، پیش‌نمایش نمایش داده می‌شود. حداکثر حجم ۱.۵ مگابایت.</small>{resolutionImage&&<div className="upload-preview-wrap"><img className="resolution-upload-preview" src={resolutionImage} alt="پیش‌نمایش عکس انتخاب‌شده"/><button type="button" className="text-button" onClick={()=>setResolutionImage("")}>حذف عکس انتخاب‌شده</button></div>}</div>
+    <button className="primary" type="submit">ثبت و انتشار در تابلو</button>
+  </form>);
 
   return <div className="app-shell" style={shellStyle}>
     <aside className="sidebar">
@@ -143,17 +157,19 @@ export default function App() {
       <div className="sidebar-bottom"><span className="status-dot"/> نسخه نمایشی سامانه</div>
     </aside>
     <main className="main">
-      <header className="topbar"><div><span className="eyebrow">پنل مدیریت</span><h1>{page}</h1></div><div className="profile"><div className="avatar">م</div><div><b>{role}</b><small>نقش آزمایشی فعال</small></div><select value={role} onChange={e=>{const nextRole=e.target.value as Role;setRole(nextRole);if(!rolePages[nextRole].includes(page))setPage("نمای کلی");}} aria-label="انتخاب نقش">{(["مدیر","حسابدار","عضو هیئت‌مدیره","مسئول خرید","مسئول تأسیسات","مسئول فضای سبز","ساکن"] as Role[]).map(x=><option key={x}>{x}</option>)}</select></div></header>
+      <header className="topbar"><div><span className="eyebrow">سامانه مدیریت ساختمان آسمان</span><h1>{page}</h1></div></header>
       <section className="content">
         {page==="نمای کلی"&&<>
           
-          <div className="welcome dashboard-welcome"><div><span className="eyebrow light">خوش آمدید</span><h2>به آسمان خوش آمدید</h2><p>همه امور ساختمان، شفاف و منظم در یک نگاه.</p></div><div className="welcome-icon">⌂</div></div>
+          <div className="welcome dashboard-welcome"><div><span className="welcome-kicker">ASeman · BUILDING MANAGEMENT</span><h2>مدیریت ساختمان، ساده و شفاف</h2><p>همه امور ساختمان در یک فضای منظم و یکپارچه.</p></div><div className="welcome-mark" aria-hidden="true">آ</div></div>
+          <div className="role-switcher card"><div><b>{role}</b><small>نقش آزمایشی فعال</small></div><label>تغییر نقش آزمایشی<select value={role} onChange={e=>{const nextRole=e.target.value as Role;setRole(nextRole);if(!rolePages[nextRole].includes(page))setPage("نمای کلی");}} aria-label="انتخاب نقش">{(["مدیر","حسابدار","عضو هیئت‌مدیره","مسئول خرید","مسئول تأسیسات","مسئول فضای سبز","ساکن"] as Role[]).map(x=><option key={x}>{x}</option>)}</select></label></div>
           <div className="stats">
             <article className="stat card"><span>واحدهای تعریف‌شده</span><strong>{units.length.toLocaleString("fa-IR")}</strong><small>نمونه اولیه</small></article>
             <article className="stat card"><span>ساکنان ثبت‌شده</span><strong>{residents.length.toLocaleString("fa-IR")}</strong><small>در فهرست نمایشی</small></article>
             <article className="stat card"><span>تراکنش‌های ثبت‌شده</span><strong>{transactions.length.toLocaleString("fa-IR")}</strong><small>در این نشست</small></article>
           </div>
-          <div className="section-heading"><div><h2>تابلوی اعلانات و مصوبات</h2><p>آخرین موارد ثبت‌شده</p></div><button className="text-button" onClick={()=>setPage("هیئت‌مدیره")}>مشاهده و ثبت اطلاعیه + عکس</button></div>
+          <div className="section-heading"><div><h2>تابلوی اعلانات و مصوبات</h2><p>آخرین موارد ثبت‌شده</p></div><button className="text-button" onClick={()=>setPage("هیئت‌مدیره")}>همه اطلاعیه‌ها</button></div>
+          {["مدیر","عضو هیئت‌مدیره"].includes(role)&&<>{resolutionComposer}</>}
           <div className="card list-card dashboard-notice-board">{resolutions.slice(0,3).map(r=><article className="resolution-item" key={r.id}><div className="resolution-date">{r.date}</div><h3>{r.title}</h3><p>{r.detail||"بدون توضیحات"}</p>{r.image&&<img className="resolution-image" src={r.image} alt={"تصویر "+r.title}/>}</article>)}{resolutions.length===0&&<div className="empty-state">هنوز اطلاعیه‌ای ثبت نشده است.</div>}</div>
           
           <div className="section-heading spaced"><div><h2>دسترسی سریع</h2><p>ورود به بخش‌های سامانه</p></div></div>
@@ -278,13 +294,7 @@ export default function App() {
           <div className="section-heading"><div><h2>مصوبات و اطلاعیه‌های هیئت‌مدیره</h2><p>ثبت و نمایش موارد در تابلوی اعلانات</p></div><span className="tag">تابلوی اعلانات</span></div>
           <div className="section-heading spaced"><div><h2>اعضای فعال هیئت‌مدیره</h2><p>فهرست اعضای دارای دسترسی؛ تغییر دسترسی فقط از بخش مدیریت دسترسی توسط مدیر انجام می‌شود.</p></div><span className="tag">{board.filter(x=>x.active).length} عضو فعال</span></div>
           <div className="card list-card">{board.filter(x=>x.active).length?board.filter(x=>x.active).map(x=><div className="list-row" key={x.id}><div><b>{x.name}</b><small>عضو هیئت‌مدیره · دسترسی فعال</small></div><span className="soft-tag">فعال</span></div>):<p className="empty-state">عضو فعالی ثبت نشده است.</p>}</div>
-          {["مدیر","عضو هیئت‌مدیره"].includes(role)&&<form className="card entry-form resolution-form" onSubmit={addResolution}>
-            <label>عنوان مصوبه یا اطلاعیه<input value={resolutionForm.title} onChange={e=>setResolutionForm({...resolutionForm,title:e.target.value})} placeholder="عنوان جلسه یا تصمیم" required/></label>
-            <label className="wide-field">توضیحات<textarea value={resolutionForm.detail} onChange={e=>setResolutionForm({...resolutionForm,detail:e.target.value})} rows={3} placeholder="متن مصوبه و جزئیات"/></label>
-            <label className="wide-field upload-image-field"><strong>افزودن عکس به مصوبه / اطلاعیه</strong><input type="file" accept="image/png,image/jpeg,image/webp,image/gif" onChange={e=>{const file=e.target.files?.[0];if(!file)return;if(!file.type.startsWith("image/")){setNotice("فقط فایل تصویری مجاز است.");e.target.value="";return;}if(file.size>2*1024*1024){setNotice("حجم تصویر باید حداکثر ۲ مگابایت باشد.");e.target.value="";return;}const reader=new FileReader();reader.onload=()=>setResolutionImage(String(reader.result||""));reader.readAsDataURL(file);}}/><small>فرمت JPG، PNG، WEBP یا GIF — حداکثر ۲ مگابایت</small></label>
-            {resolutionImage&&<img className="resolution-upload-preview" src={resolutionImage} alt="پیش‌نمایش تصویر اطلاعیه"/>}
-            <button className="primary">ثبت و انتشار در تابلو</button>
-          </form>}
+          {["مدیر","عضو هیئت‌مدیره"].includes(role)&&resolutionComposer}
           <div className="card list-card">{resolutions.map(r=><article className="resolution-item" key={r.id}><div className="resolution-date">{r.date}</div><h3>{r.title}</h3><p>{r.detail||"بدون توضیحات تکمیلی"}</p>{r.image&&<img className="resolution-image" src={r.image} alt={"تصویر "+r.title}/>}</article>)}</div>
           </>:<div className="card placeholder-panel">این بخش برای مدیر، حسابدار و عضو هیئت‌مدیره فعال است.</div>}</>}
         {page === "تأسیسات" && (
