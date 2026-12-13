@@ -1,10 +1,11 @@
 import { useMemo, useState, type FormEvent } from "react";
 import { calculateWaterBill, type WaterUnit } from "./water";
+import OperationsHub from "./operations";
 
 type Resident = { id: number; unit: string; name: string; phone: string; role: string; };
 type Transaction = { id: number; title: string; category: string; amount: number; date: string; };
 type Resolution = { id: number; title: string; detail: string; date: string; };
-type Role = "مدیر"|"حسابدار"|"عضو هیئت‌مدیره"|"مسئول خرید"|"مسئول تأسیسات"|"ساکن";
+type Role = "مدیر"|"حسابدار"|"عضو هیئت‌مدیره"|"مسئول خرید"|"مسئول تأسیسات"|"مسئول فضای سبز"|"ساکن";
 type WorkItem = {id:number; title:string; place:string; detail:string; priority:string; status:string; date:string};
 type BuyItem = {id:number; title:string; qty:number; cost:number; supplier:string; status:string; date:string};
 
@@ -52,7 +53,7 @@ export default function App() {
     try{return calculateWaterBill(Number(amount),units,includeCommon,Number(commonConsumption),commonMode);}
     catch{return [];}
   },[amount,units,includeCommon,commonConsumption,commonMode]);
-  const nav=["نمای کلی","مدیریت آب","امور مالی","ساکنان","هیئت‌مدیره","تأسیسات","خرید و تدارکات","مدیریت دسترسی"];
+  const nav=["نمای کلی","مدیریت آب","امور مالی","ساکنان","هیئت‌مدیره","تأسیسات","خرید و تدارکات","مدیریت دسترسی","حساب کاربری و پرداخت","درخواست‌ها و گزارش‌ها","اسناد و مدارک","چک‌لیست‌ها","فضای سبز"];
   const updateUnit=(index:number,key:"previousReading"|"currentReading",value:number)=>setUnits(old=>old.map((u,i)=>i===index?{...u,[key]:value}:u));
 
   function addResident(e:FormEvent){
@@ -89,7 +90,7 @@ export default function App() {
       <div className="sidebar-bottom"><span className="status-dot"/> نسخه نمایشی سامانه</div>
     </aside>
     <main className="main">
-      <header className="topbar"><div><span className="eyebrow">پنل مدیریت</span><h1>{page}</h1></div><div className="profile"><div className="avatar">م</div><div><b>{role}</b><small>نقش آزمایشی فعال</small></div><select value={role} onChange={e=>setRole(e.target.value as Role)} aria-label="انتخاب نقش">{(["مدیر","حسابدار","عضو هیئت‌مدیره","مسئول خرید","مسئول تأسیسات","ساکن"] as Role[]).map(x=><option key={x}>{x}</option>)}</select></div></header>
+      <header className="topbar"><div><span className="eyebrow">پنل مدیریت</span><h1>{page}</h1></div><div className="profile"><div className="avatar">م</div><div><b>{role}</b><small>نقش آزمایشی فعال</small></div><select value={role} onChange={e=>setRole(e.target.value as Role)} aria-label="انتخاب نقش">{(["مدیر","حسابدار","عضو هیئت‌مدیره","مسئول خرید","مسئول تأسیسات","مسئول فضای سبز","ساکن"] as Role[]).map(x=><option key={x}>{x}</option>)}</select></div></header>
       <section className="content">
         {page==="نمای کلی"&&<>
           <div className="welcome"><div><span className="eyebrow light">خوش آمدید</span><h2>مدیریت ساختمان، ساده و شفاف</h2><p>اطلاعات و امور ساختمان را از یک پنل یکپارچه دنبال کنید.</p></div><div className="welcome-icon">⌂</div></div>
@@ -222,8 +223,9 @@ export default function App() {
             ) : <div className="card placeholder-panel">فقط مدیر می‌تواند دسترسی‌ها را مدیریت کند.</div>}
           </div>
         )}
+        {nav.slice(8).includes(page) && <OperationsHub page={page} role={role} />}
         {notice&&<div className="notice" role="status">{notice}<button onClick={()=>setNotice("")} aria-label="بستن">×</button></div>}
-        <p className="demo-note">نسخه آزمایشی عملیاتی: فرم‌ها و گردش وضعیت در همین نشست فعال‌اند؛ داده‌ها هنوز روی سرور ذخیره نمی‌شوند و انتخاب نقش/مجوزها امنیت واقعی ایجاد نمی‌کند.</p>
+        <p className="demo-note">نسخه نمایشی است؛ احراز هویت، ذخیره امن فایل‌ها و داده‌ها، پیامک/ایمیل دعوت و اتصال واقعی درگاه پرداخت هنوز به بک‌اند نیاز دارند.</p>
       </section>
     </main>
   </div>;
