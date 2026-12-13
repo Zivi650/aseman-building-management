@@ -272,11 +272,13 @@ export default function App() {
           </>:<div className="card placeholder-panel">دسترسی مالی برای نقش فعلی فعال نیست یا مهلت انتشار هزینه‌ها پایان یافته است.</div>}</>}
         {page==="هیئت‌مدیره"&&<>{["مدیر","حسابدار","عضو هیئت‌مدیره"].includes(role)?<>
           <div className="section-heading"><div><h2>مصوبات و اطلاعیه‌های هیئت‌مدیره</h2><p>ثبت و نمایش موارد در تابلوی اعلانات</p></div><span className="tag">تابلوی اعلانات</span></div>
-          <form className="card entry-form resolution-form" onSubmit={addResolution}>
+          <div className="section-heading spaced"><div><h2>اعضای فعال هیئت‌مدیره</h2><p>فهرست اعضای دارای دسترسی؛ تغییر دسترسی فقط از بخش مدیریت دسترسی توسط مدیر انجام می‌شود.</p></div><span className="tag">{board.filter(x=>x.active).length} عضو فعال</span></div>
+          <div className="card list-card">{board.filter(x=>x.active).length?board.filter(x=>x.active).map(x=><div className="list-row" key={x.id}><div><b>{x.name}</b><small>عضو هیئت‌مدیره · دسترسی فعال</small></div><span className="soft-tag">فعال</span></div>):<p className="empty-state">عضو فعالی ثبت نشده است.</p>}</div>
+          {["مدیر","عضو هیئت‌مدیره"].includes(role)&&<form className="card entry-form resolution-form" onSubmit={addResolution}>
             <label>عنوان مصوبه یا اطلاعیه<input value={resolutionForm.title} onChange={e=>setResolutionForm({...resolutionForm,title:e.target.value})} placeholder="عنوان جلسه یا تصمیم" required/></label>
             <label className="wide-field">توضیحات<textarea value={resolutionForm.detail} onChange={e=>setResolutionForm({...resolutionForm,detail:e.target.value})} rows={3} placeholder="متن مصوبه و جزئیات"/></label>
             <button className="primary">ثبت و انتشار در تابلو</button>
-          </form>
+          </form>}
           <div className="card list-card">{resolutions.map(r=><article className="resolution-item" key={r.id}><div className="resolution-date">{r.date}</div><h3>{r.title}</h3><p>{r.detail||"بدون توضیحات تکمیلی"}</p></article>)}</div>
           </>:<div className="card placeholder-panel">این بخش برای مدیر، حسابدار و عضو هیئت‌مدیره فعال است.</div>}</>}
         {page === "تأسیسات" && (
