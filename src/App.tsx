@@ -176,7 +176,7 @@ export default function App() {
               <label>مبلغ (تومان)<input type="number" min="1" value={transferForm.amount} onChange={e=>setTransferForm({...transferForm,amount:e.target.value})} required/></label>
               <label>علت جابه‌جایی<input value={transferForm.detail} onChange={e=>setTransferForm({...transferForm,detail:e.target.value})} required/></label>
               <button className="primary">ثبت درخواست انتقال</button>
-            </form>
+            </form>}
             <div className="card table-wrap"><table><thead><tr><th>مسیر انتقال</th><th>مبلغ</th><th>رأی هیئت‌مدیره</th><th>تأیید مدیر</th><th>تأیید حسابدار</th><th>وضعیت</th><th>اقدام</th></tr></thead><tbody>
               {transfers.map(t=>{const special=t.from==="عمرانی"&&t.to==="جاری";const required=Math.ceil(board.filter(x=>x.active).length*2/3);const approved=t.boardVotes.length>=required&&t.managerApproved&&t.accountantApproved;return <tr key={t.id}><td>{t.from} ← {t.to}<br/><small>{t.detail}</small></td><td>{money(t.amount)}</td><td>{t.boardVotes.length}/{required}</td><td>{t.managerApproved?"بله":"خیر"}</td><td>{t.accountantApproved?"بله":"خیر"}</td><td>{t.status}</td><td>{special?<div>
                 {role==="عضو هیئت‌مدیره"&&board.filter(member=>member.active).map(member=><button key={member.id} className="text-button" disabled={t.boardVotes.includes(member.id)} onClick={()=>setTransfers(old=>old.map(x=>x.id===t.id&&!x.boardVotes.includes(member.id)?{...x,boardVotes:[...x.boardVotes,member.id]}:x))}>{member.name}: {t.boardVotes.includes(member.id)?"رأی ثبت شد":"ثبت رأی موافق"}</button>)}
