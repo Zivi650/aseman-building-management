@@ -1,8 +1,9 @@
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 
 type Role = "مدیر" | "حسابدار" | "عضو هیئت‌مدیره" | "مسئول خرید" | "مسئول تأسیسات" | "مسئول فضای سبز" | "ساکن";
 type UploadRecord = { id: number; title: string; category: string; author: string; files: string[]; date: string };
 type ChecklistItem = { id: number; title: string; frequency: string; owner: string; done: boolean };
+type InboxMessage = {id:number;to:string;from:string;subject:string;body:string;date:string;read:boolean};
 type PurchaseRequest = {id:number;title:string;qty:number;estimate:number;requester:string;detail:string;date:string;managerApproved:boolean;accountantApproved:boolean;funded:number;status:string;supplier:string;finalCost:number;documents:string[]};
 
 const frequencies = ["روزانه", "هفتگی", "ماهانه", "فصلی"];
@@ -28,7 +29,7 @@ const money = (amount: number) => `${amount.toLocaleString("fa-IR")} تومان`
 const canManageAccess = (role: Role) => role === "مدیر";
 const filesOf = (list: FileList | null) => list ? Array.from(list).map(file => file.name) : [];
 
-export default function OperationsHub({ page, role, onPurchaseComplete }: { page: string; role: Role; onPurchaseComplete?: (title:string, amount:number)=>void }) {
+export default function OperationsHub({ page, role, onPurchaseComplete, onUnreadChange }: { page: string; role: Role; onPurchaseComplete?: (title:string, amount:number)=>void; onUnreadChange?: (count:number)=>void }) {
   const [members, setMembers] = useState([{ id: 1, name: "علی رضایی", unit: "۱", contact: "ali@example.com", role: "ساکن" as Role, receipt: true, gateway: false }]);
   const [memberForm, setMemberForm] = useState({ name: "", unit: "", contact: "", role: "ساکن" as Role });
   const [gatewayEnabled, setGatewayEnabled] = useState(false);
@@ -40,17 +41,21 @@ export default function OperationsHub({ page, role, onPurchaseComplete }: { page
   const [tasks, setTasks] = useState(initialTasks);
   const [filter, setFilter] = useState("همه");
   const [tasksForm,setTasksForm]=useState({title:"",frequency:"روزانه",owner:"مسئول تأسیسات"});
-  const [purchaseRequests,setPurchaseRequests]=useState<PurchaseRequest[]>([]);
+  const [purchaseRequests,setPurchaseRequests]=useState<PurchaseRequest[]>(()=>{try{return JSON.parse(localStorage.getItem("aseman_purchase_requests_v1")||"[]") as PurchaseRequest[];}catch{return [];}});
+  const [messages,setMessages]=useState<InboxMessage[]>(()=>{try{return JSON.parse(localStorage.getItem("aseman_inbox_v1")||"[]") as InboxMessage[];}catch{return [];}});
   const [purchaseForm,setPurchaseForm]=useState({title:"",qty:"1",estimate:"",detail:""});
   const [purchaseFiles,setPurchaseFiles]=useState<Record<number,string[]>>({});
   const [purchaseFinish,setPurchaseFinish]=useState<Record<number,{supplier:string;cost:string}>>({});
   const [purchaseNotice,setPurchaseNotice]=useState("");
+  useEffect(()=>{localStorage.setItem("aseman_purchase_requests_v1",JSON.stringify(purchaseRequests));},[purchaseRequests]);
+  useEffect(()=>{localStorage.setItem("aseman_inbox_v1",JSON.stringify(messages));const unread=messages.filter(m=>m.to===role&&!m.read).length;onUnreadChange?.(unread);},[messages,role,onUnreadChange]);
+  function sendMessage(to:string,subject:string,body:string,from=role){setMessages(old=>[{id:Date.now()+Math.floor(Math.random()*1000),to,from,subject,body,date:today(),read:false},...old]);}
 
   function addTask(e:FormEvent){e.preventDefault();if(role!=="مدیر"||!tasksForm.title.trim())return;setTasks(old=>[...old,{id:Date.now(),...tasksForm,done:false}]);setTasksForm({title:"",frequency:"روزانه",owner:"مسئول تأسیسات"});}
-  function submitPurchase(e:FormEvent){e.preventDefault();const qty=Number(purchaseForm.qty),estimate=Number(purchaseForm.estimate);if(!purchaseForm.title.trim()||!Number.isInteger(qty)||qty<1||!Number.isFinite(estimate)||estimate<=0)return;const id=Date.now();setPurchaseRequests(old=>[{id,...purchaseForm,qty,estimate,requester:role,date:today(),managerApproved:role==="مدیر",accountantApproved:false,funded:0,status:"در انتظار تأیید مدیر و تأمین اعتبار حسابدار",supplier:"",finalCost:0,documents:[]},...old]);setPurchaseForm({title:"",qty:"1",estimate:"",detail:""});setPurchaseNotice("درخواست خرید برای بررسی مدیر و حسابدار ثبت شد.");}
-  function approveManager(id:number){setPurchaseRequests(old=>old.map(x=>x.id===id?{...x,managerApproved:true,status:x.accountantApproved?"ارسال به کارتابل مسئول خرید":"در انتظار تأمین اعتبار حسابدار"}:x));}
-  function fundPurchase(id:number,budget:number){if(!Number.isFinite(budget)||budget<=0)return;setPurchaseRequests(old=>old.map(x=>x.id===id?{...x,accountantApproved:true,funded:budget,status:x.managerApproved?"ارسال به کارتابل مسئول خرید":"در انتظار تأیید مدیر"}:x));}
-  function completePurchase(id:number){const req=purchaseRequests.find(x=>x.id===id),finish=purchaseFinish[id],cost=Number(finish?.cost),docs=purchaseFiles[id]||[];if(!req||!finish?.supplier.trim()||!Number.isFinite(cost)||cost<=0||docs.length===0||cost>req.funded){setPurchaseNotice("نام فروشنده، مبلغ نهایی معتبر و سند خرید لازم است؛ مبلغ نباید از اعتبار مصوب بیشتر باشد.");return;}setPurchaseRequests(old=>old.map(x=>x.id===id?{...x,supplier:finish.supplier,finalCost:cost,documents:docs,status:"خرید تکمیل شد و هزینه ثبت گردید"}:x));onPurchaseComplete?.(req.title,cost);setPurchaseNotice("خرید تکمیل شد؛ سند به همان درخواست پیوست و هزینه به دفتر مالی ارسال شد.");}
+  function submitPurchase(e:FormEvent){e.preventDefault();const qty=Number(purchaseForm.qty),estimate=Number(purchaseForm.estimate);if(!purchaseForm.title.trim()||!Number.isInteger(qty)||qty<1||!Number.isFinite(estimate)||estimate<=0)return;const id=Date.now();setPurchaseRequests(old=>[{id,...purchaseForm,qty,estimate,requester:role,date:today(),managerApproved:role==="مدیر",accountantApproved:false,funded:0,status:"در انتظار تأیید مدیر و تأمین اعتبار حسابدار",supplier:"",finalCost:0,documents:[]},...old]);sendMessage("مدیر","درخواست جدید از "+role,purchaseForm.title+" · تعداد: "+qty+" · برآورد: "+money(estimate));sendMessage("حسابدار","درخواست جدید برای بررسی اعتبار",purchaseForm.title+" · درخواست‌کننده: "+role+" · برآورد: "+money(estimate));setPurchaseForm({title:"",qty:"1",estimate:"",detail:""});setPurchaseNotice("درخواست خرید برای بررسی مدیر و حسابدار ثبت شد.");}
+  function approveManager(id:number){const req=purchaseRequests.find(x=>x.id===id);setPurchaseRequests(old=>old.map(x=>x.id===id?{...x,managerApproved:true,status:x.accountantApproved?"ارسال به کارتابل مسئول خرید":"در انتظار تأمین اعتبار حسابدار"}:x));if(req){sendMessage(req.requester,"درخواست شما تأیید مدیر شد",req.title+"؛ "+(req.accountantApproved?"در انتظار اقدام مسئول خرید است.":"در انتظار تأمین اعتبار حسابدار است."));if(req.accountantApproved)sendMessage("مسئول خرید","درخواست آماده خرید",req.title+" پس از تأیید مدیر و حسابدار آماده اقدام است.");}}
+  function fundPurchase(id:number,budget:number){if(!Number.isFinite(budget)||budget<=0)return;const req=purchaseRequests.find(x=>x.id===id);setPurchaseRequests(old=>old.map(x=>x.id===id?{...x,accountantApproved:true,funded:budget,status:x.managerApproved?"ارسال به کارتابل مسئول خرید":"در انتظار تأیید مدیر"}:x));if(req){sendMessage(req.requester,"اعتبار درخواست شما ثبت شد",req.title+" · اعتبار مصوب: "+money(budget));if(req.managerApproved)sendMessage("مسئول خرید","درخواست آماده خرید",req.title+" · اعتبار مصوب: "+money(budget));}}
+  function completePurchase(id:number){const req=purchaseRequests.find(x=>x.id===id),finish=purchaseFinish[id],cost=Number(finish?.cost),docs=purchaseFiles[id]||[];if(!req||!finish?.supplier.trim()||!Number.isFinite(cost)||cost<=0||docs.length===0||cost>req.funded){setPurchaseNotice("نام فروشنده، مبلغ نهایی معتبر و سند خرید لازم است؛ مبلغ نباید از اعتبار مصوب بیشتر باشد.");return;}setPurchaseRequests(old=>old.map(x=>x.id===id?{...x,supplier:finish.supplier,finalCost:cost,documents:docs,status:"خرید تکمیل شد و هزینه ثبت گردید"}:x));onPurchaseComplete?.(req.title,cost);sendMessage("مدیر","خرید تکمیل شد",req.title+" · مبلغ نهایی: "+money(cost));sendMessage("حسابدار","خرید تکمیل شد؛ هزینه ثبت شد",req.title+" · مبلغ نهایی: "+money(cost));sendMessage(req.requester,"درخواست خرید تکمیل شد",req.title+" · مبلغ نهایی: "+money(cost));setPurchaseNotice("خرید تکمیل شد؛ سند به همان درخواست پیوست و هزینه به دفتر مالی ارسال شد.");}
   function addMember(e: FormEvent) {
     e.preventDefault();
     if (!memberForm.name.trim() || !memberForm.unit.trim() || !memberForm.contact.trim()) return;
@@ -67,6 +72,12 @@ export default function OperationsHub({ page, role, onPurchaseComplete }: { page
     const input = document.getElementById("operation-files") as HTMLInputElement | null;
     if (input) input.value = "";
   }
+
+  if (page === "صندوق پیام‌ها") return <div className="page-section">
+    <div className="section-heading"><div><h2>صندوق پیام‌های شما</h2><p>درخواست‌ها، تأییدها و اطلاع‌رسانی‌های مربوط به نقش فعلی</p></div><span className="tag">{messages.filter(m=>m.to===role&&!m.read).length.toLocaleString("fa-IR")} پیام خوانده‌نشده</span></div>
+    <div className="card list-card">{messages.filter(m=>m.to===role||m.to==="همه").length?messages.filter(m=>m.to===role||m.to==="همه").map(m=><article className="resolution-item" key={m.id}><div className="resolution-date">{m.date} · فرستنده: {m.from} · {m.read?"خوانده‌شده":"جدید"}</div><h3>{m.subject}</h3><p>{m.body}</p>{!m.read&&<button className="text-button" onClick={()=>setMessages(old=>old.map(x=>x.id===m.id?{...x,read:true}:x))}>علامت‌گذاری به‌عنوان خوانده‌شده</button>}</article>):<p className="empty-state">هنوز پیامی برای این نقش ثبت نشده است.</p>}</div>
+    <p className="hint">این نسخه نمایشی پیام‌ها را در حافظه مرورگر همین دستگاه نگه می‌دارد. برای اینکه مدیر و مسئول تأسیسات از دستگاه‌ها و حساب‌های جداگانه پیام واقعی دریافت کنند، باید صندوق پیام به پایگاه‌داده و سامانه ورود امن متصل شود.</p>
+  </div>;
 
   if (page === "حساب کاربری و پرداخت") return <div className="page-section">
     {["مدیر", "حسابدار"].includes(role) ? <>
@@ -140,7 +151,7 @@ export default function OperationsHub({ page, role, onPurchaseComplete }: { page
     <td>{x.accountantApproved?money(x.funded):role==="حسابدار"?<><input aria-label="مبلغ اعتبار مصوب" type="number" min="1" defaultValue={x.estimate} id={"fund-"+x.id}/><button className="text-button" onClick={()=>{const el=document.getElementById("fund-"+x.id) as HTMLInputElement|null;fundPurchase(x.id,Number(el?.value));}}>تأمین اعتبار</button></>:"در انتظار"}</td>
     <td>{x.managerApproved&&x.accountantApproved&&x.status!=="خرید تکمیل شد و هزینه ثبت گردید"&&role==="مسئول خرید"?<div><input placeholder="نام فروشنده" value={purchaseFinish[x.id]?.supplier||""} onChange={e=>setPurchaseFinish(old=>({...old,[x.id]:{supplier:e.target.value,cost:old[x.id]?.cost||""}}))}/><input type="number" min="1" placeholder="مبلغ نهایی" value={purchaseFinish[x.id]?.cost||""} onChange={e=>setPurchaseFinish(old=>({...old,[x.id]:{supplier:old[x.id]?.supplier||"",cost:e.target.value}}))}/><input type="file" multiple accept=".pdf,.jpg,.jpeg,.png,.doc,.docx,.xls,.xlsx" onChange={e=>setPurchaseFiles(old=>({...old,[x.id]:filesOf(e.target.files)}))}/><button className="text-button" onClick={()=>completePurchase(x.id)}>ثبت اتمام خرید</button></div>:x.documents.length?x.documents.join("، "):x.managerApproved&&x.accountantApproved?"در کارتابل مسئول خرید":"پس از دو تأیید"}</td>
     <td>{x.status}{x.status==="خرید تکمیل شد و هزینه ثبت گردید"&&<><br/>فروشنده: {x.supplier}<br/>هزینه نهایی: {money(x.finalCost)}</>}</td></tr>)}</tbody></table></div>
-    <p className="hint">پس از تأیید مدیر و تأمین اعتبار حسابدار، درخواست به کارتابل مسئول خرید می‌رسد. مسئول خرید فاکتور را در همان ردیف پیوست می‌کند؛ با اتمام خرید، هزینه نهایی به دفتر مالی ارسال می‌شود. در نسخه نمایشی فایل فقط با نام ثبت می‌شود و داده‌ها پایدار نیستند؛ اعلان و ذخیره امن واقعی نیازمند بک‌اند است.</p>
+    <p className="hint">پس از تأیید مدیر و تأمین اعتبار حسابدار، درخواست به کارتابل مسئول خرید می‌رسد. مسئول خرید فاکتور را در همان ردیف پیوست می‌کند؛ با اتمام خرید، هزینه نهایی به دفتر مالی ارسال می‌شود. در نسخه نمایشی درخواست‌ها و پیام‌ها در حافظه مرورگر همین دستگاه ذخیره می‌شوند؛ فایل‌ها فقط با نام ثبت می‌شوند. برای ارتباط واقعی میان دستگاه‌ها و کاربران، بک‌اند امن لازم است.</p>
   </div>;
 
   if (page === "فضای سبز") return <div className="page-section">
