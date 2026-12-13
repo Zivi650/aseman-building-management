@@ -26,8 +26,10 @@ export default function App() {
   const [financeForResidents,setFinanceForResidents]=useState(false);
   const [residentExpenseWindow,setResidentExpenseWindow]=useState(false);
   const [expenseWindowEnd,setExpenseWindowEnd]=useState("");
+  const residentExpenseAccessOpen=residentExpenseWindow && (!expenseWindowEnd || new Date(expenseWindowEnd+"T23:59:59")>=new Date());
   const [waterBillPublished,setWaterBillPublished]=useState(false);
   const [waterBillReceipt,setWaterBillReceipt]=useState("");
+  const [activeResidentUnit,setActiveResidentUnit]=useState("۱");
   const [transferForm,setTransferForm]=useState({from:"جاری" as "جاری"|"عمرانی"|"فوق‌العاده",to:"عمرانی" as "جاری"|"عمرانی"|"فوق‌العاده",amount:"",detail:""});
   const [transfers,setTransfers]=useState<Transfer[]>([]);
 
@@ -135,9 +137,9 @@ export default function App() {
             <p className="hint">پس از انتشار، مبلغ هر واحد بر اساس مصرف ثبت‌شده در کارتابل همان واحد نمایش داده می‌شود. در این نسخه فایل قبض و داده‌ها هنوز روی سرور ذخیره نمی‌شوند.</p>
           </div>}
           <div className="card water-form">
-            <h3>{role==="ساکن"?"کارتابل آب واحد شما":"خلاصه سهم آب واحدها"}</h3>
+            <h3>{role==="ساکن"?"کارتابل آب واحد شما":"خلاصه سهم آب واحدها"}</h3>{role==="ساکن"&&<label className="field-label">واحد شما<select value={activeResidentUnit} onChange={e=>setActiveResidentUnit(e.target.value)}>{units.map(u=><option key={u.id} value={u.title.replace("واحد ","")}>{u.title}</option>)}</select></label>}
             <div className="table-wrap"><table><thead><tr><th>واحد</th><th>کارکرد کنتور</th><th>سهم مشاعات</th><th>مبلغ آب (تومان)</th><th>وضعیت</th></tr></thead><tbody>
-              {units.filter(u=>role!=="ساکن" || u.title.replace("واحد ","")===residents.find(r=>r.name==="علی رضایی")?.unit).map(u=>{const i=units.findIndex(x=>x.id===u.id);return <tr key={u.id}><td>{u.title}</td><td>{allocations[i]?.consumption??"—"} مترمکعب</td><td>{allocations[i]?money(allocations[i].commonCost):"—"}</td><td className="amount">{waterBillPublished&&allocations[i]?money(allocations[i].total):"پس از انتشار قبض"}</td><td>{waterBillPublished?"منتشرشده":"در انتظار حسابدار"}</td></tr>;})}
+              {units.filter(u=>role!=="ساکن" || u.title.replace("واحد ","")===activeResidentUnit).map(u=>{const i=units.findIndex(x=>x.id===u.id);return <tr key={u.id}><td>{u.title}</td><td>{allocations[i]?.consumption??"—"} مترمکعب</td><td>{allocations[i]?money(allocations[i].commonCost):"—"}</td><td className="amount">{waterBillPublished&&allocations[i]?money(allocations[i].total):"پس از انتشار قبض"}</td><td>{waterBillPublished?"منتشرشده":"در انتظار حسابدار"}</td></tr>;})}
             </tbody></table></div>
             {role==="ساکن"&&!waterBillPublished&&<p className="hint">به محض ثبت و انتشار مبلغ قبض توسط حسابدار، مبلغ قابل پرداخت در همین کارتابل نمایش داده خواهد شد.</p>}
           </div>
@@ -153,7 +155,7 @@ export default function App() {
           </form>
           <div className="card table-wrap"><table><thead><tr><th>واحد</th><th>نام</th><th>تماس</th><th>نوع سکونت</th></tr></thead><tbody>{residents.map(r=><tr key={r.id}><td>{r.unit}</td><td>{r.name}</td><td>{r.phone||"—"}</td><td><span className="soft-tag">{r.role}</span></td></tr>)}</tbody></table></div>
         </>}
-        {page==="امور مالی"&&<>{["مدیر","حسابدار"].includes(role)||(role==="ساکن"&&financeForResidents&&residentExpenseWindow)?<>
+        {page==="امور مالی"&&<>{["مدیر","حسابدار"].includes(role)||(role==="ساکن"&&financeForResidents&&residentExpenseAccessOpen)?<>
           <div className="section-heading"><div><h2>دفتر مالی ساختمان</h2><p>تفکیک حساب‌های جاری، عمرانی و فوق‌العاده</p></div><span className="tag">دفتر مالی</span></div>
           <div className="stats">
             {(["جاری","عمرانی","فوق‌العاده"] as const).map(account=>{const balance=transactions.filter(t=>t.account===account).reduce((s,t)=>s+(t.kind==="دریافت"?t.amount:-t.amount),0);return <article className="stat card" key={account}><span>اعتبار {account}</span><strong>{money(balance)}</strong><small>مانده بر اساس گردش ثبت‌شده</small></article>;})}
@@ -179,7 +181,8 @@ export default function App() {
               {transfers.map(t=>{const special=t.from==="عمرانی"&&t.to==="جاری";const required=Math.ceil(board.filter(x=>x.active).length*2/3);const approved=t.boardVotes.length>=required&&t.managerApproved&&t.accountantApproved;return <tr key={t.id}><td>{t.from} ← {t.to}<br/><small>{t.detail}</small></td><td>{money(t.amount)}</td><td>{t.boardVotes.length}/{required}</td><td>{t.managerApproved?"بله":"خیر"}</td><td>{t.accountantApproved?"بله":"خیر"}</td><td>{t.status}</td><td>{special?<>
                 {role==="عضو هیئت‌مدیره"&&<button className="text-button" onClick={()=>setTransfers(old=>old.map(x=>x.id===t.id&&!x.boardVotes.includes(board.find(b=>b.active)?.id??-1)?{...x,boardVotes:[...x.boardVotes,board.find(b=>b.active)?.id??-1]}:x))}>ثبت رأی موافق</button>}
                 {role==="مدیر"&&<button className="text-button" onClick={()=>setTransfers(old=>old.map(x=>x.id===t.id?{...x,managerApproved:!x.managerApproved}:x))}>تأیید مدیر</button>}
-                {role==="حسابدار"&&<button className="text-button" onClick={()=>setTransfers(old=>old.map(x=>x.id===t.id?{...x,accountantApproved:!x.accountantApproved,status:approved?"آماده ثبت نهایی":"در انتظار تأییدها"}:x))}>تأیید حسابدار</button>}
+                {role==="حسابدار"&&<button className="text-button" onClick={()=>setTransfers(old=>old.map(x=>x.id===t.id?{...x,accountantApproved:!x.accountantApproved,status:(x.boardVotes.length>=required&&x.managerApproved&&!x.accountantApproved)?"آماده ثبت نهایی":"در انتظار تأییدها"}:x))}>تأیید حسابدار</button>
+                {role==="حسابدار"&&approved&&t.status!=="ثبت نهایی"&&<button className="text-button" onClick={()=>{setTransactions(old=>[...old,{id:Date.now(),title:"انتقال به "+t.to,category:"انتقال بین حساب‌ها",amount:t.amount,date:today(),account:t.to,kind:"دریافت"},{id:Date.now()+1,title:"انتقال از "+t.from,category:"انتقال بین حساب‌ها",amount:t.amount,date:today(),account:t.from,kind:"هزینه"}]);setTransfers(old=>old.map(x=>x.id===t.id?{...x,status:"ثبت نهایی"}:x));}}>اجرای انتقال</button>}}
               </>:role==="حسابدار"&&<button className="text-button" onClick={()=>setTransfers(old=>old.map(x=>x.id===t.id?{...x,status:"ثبت‌شده توسط حسابدار"}:x))}>ثبت انتقال</button>}</td></tr>;})}
             </tbody></table></div>
             <div className="section-heading spaced"><div><h2>کنترل انتشار گزارش هزینه‌ها برای ساکنان</h2><p>حسابدار بازه مشاهده ماهانه را فعال و محدود می‌کند.</p></div></div>
@@ -190,7 +193,7 @@ export default function App() {
             </div>
           </>}
           <div className="card table-wrap"><h3>فهرست کامل هزینه‌ها و گردش مالی</h3><table><thead><tr><th>شرح</th><th>نوع</th><th>حساب</th><th>دسته‌بندی</th><th>تاریخ</th><th>مبلغ</th></tr></thead><tbody>{transactions.filter(t=>["مدیر","حسابدار"].includes(role)||t.kind==="هزینه").map(t=><tr key={t.id}><td>{t.title}</td><td>{t.kind}</td><td>{t.account}</td><td>{t.category}</td><td>{t.date}</td><td className="amount">{money(t.amount)}</td></tr>)}</tbody></table></div>
-          </>:<div className="card placeholder-panel">دسترسی مالی برای نقش فعلی فعال نیست یا مهلت مشاهده هزینه‌ها پایان یافته است.</div>}</>}
+          </>:<div className="card placeholder-panel">دسترسی مالی برای نقش فعلی فعال نیست یا مهلت انتشار هزینه‌ها پایان یافته است.</div>}</>}
         {page==="هیئت‌مدیره"&&<>{["مدیر","حسابدار","عضو هیئت‌مدیره"].includes(role)?<>
           <div className="section-heading"><div><h2>مصوبات و اطلاعیه‌های هیئت‌مدیره</h2><p>ثبت و نمایش موارد در تابلوی اعلانات</p></div><span className="tag">تابلوی اعلانات</span></div>
           <form className="card entry-form resolution-form" onSubmit={addResolution}>
