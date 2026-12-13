@@ -189,3 +189,22 @@
   .subscription-grid { grid-template-columns:1fr; }
   .personal-list { padding:4px 12px; }
 }
+
+
+/* Accordion checklists: keep operational workspaces tidy until a title is opened. */
+.checklist-accordion-list{display:grid;gap:12px;margin:14px 0}
+.checklist-accordion{padding:0;overflow:hidden}
+.checklist-accordion>summary,.checklist-task-accordion>summary{list-style:none;display:flex;align-items:center;justify-content:space-between;gap:14px;cursor:pointer;padding:17px 20px;font-weight:700}
+.checklist-accordion>summary::-webkit-details-marker,.checklist-task-accordion>summary::-webkit-details-marker{display:none}
+.checklist-accordion>summary:after,.checklist-task-accordion>summary:after{content:"＋";font-size:18px;color:var(--accent,#c5a45b);margin-right:auto}
+.checklist-accordion[open]>summary:after,.checklist-task-accordion[open]>summary:after{content:"−"}
+.checklist-accordion>summary small{font-weight:500;color:var(--muted,#7b8190)}
+.checklist-accordion-body{padding:0 14px 14px;display:grid;gap:8px}
+.checklist-task-accordion{border:1px solid var(--border,#e6e8ed);border-radius:12px;background:var(--surface,#fff);overflow:hidden}
+.checklist-task-accordion>summary{padding:14px 16px;font-weight:600}
+.checklist-task-accordion>summary span{line-height:1.8}
+.checklist-task-detail{padding:0 16px 14px;display:grid;gap:10px}
+.checklist-task-detail>small{color:var(--muted,#7b8190)}
+.checklist-task-detail .checklist-row{margin:0}
+.task-done{color:#23845b;font-size:12px}.task-pending{color:#ad7924;font-size:12px}
+.green-budget-stats{margin-bottom:20px}
