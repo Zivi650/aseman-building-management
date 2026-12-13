@@ -208,3 +208,10 @@
 .checklist-task-detail .checklist-row{margin:0}
 .task-done{color:#23845b;font-size:12px}.task-pending{color:#ad7924;font-size:12px}
 .green-budget-stats{margin-bottom:20px}
+
+
+/* Dashboard welcome panel follows the bulletin board; announcement images */
+.dashboard-welcome{margin:22px 0 28px;border-radius:20px;box-shadow:0 12px 30px rgba(24,38,64,.08)}
+.dashboard-notice-board{padding:8px 18px}
+.resolution-image,.resolution-upload-preview{display:block;max-width:100%;max-height:360px;object-fit:contain;border-radius:14px;margin:12px 0 4px}
+.resolution-upload-preview{border:1px solid var(--border,#e5e7eb);padding:5px}
