@@ -157,7 +157,16 @@ export default function OperationsHub({ page, role, onPurchaseComplete, onUnread
   if (page === "فضای سبز") return <div className="page-section">
     {["مدیر", "مسئول فضای سبز"].includes(role) ? <>
       <div className="section-heading"><div><h2>مدیریت فضای سبز</h2><p>برنامه نگهداری باغچه‌ها، گلدان‌ها و سیستم آبیاری</p></div><span className="tag">چک‌لیست دوره‌ای</span></div>
-      <div className="stats"><article className="stat card"><span>وظایف فضای سبز</span><strong>{tasks.filter(t => t.owner === "مسئول فضای سبز").length}</strong><small>در چهار بازه زمانی</small></article><article className="stat card"><span>انجام‌شده</span><strong>{tasks.filter(t => t.owner === "مسئول فضای سبز" && t.done).length}</strong><small>در این نشست</small></article><article className="stat card"><span>ثبت مستند تصویری</span><strong>{records.filter(r => r.category === "گزارش فضای سبز").length}</strong><small>گزارش‌های این نشست</small></article></div>
+      <div className="stats"><article className="stat card"><span>وظایف فضای سبز</span><strong>{tasks.filter(t => t.owner === "مسئول فضای سبز").length}</strong><small>در چهار بازه زمانی</small></article><article className="stat card"><span>انجام‌شده</span><strong>{tasks.filter(t => t.owner === "مسئول فضای سبز" && t.done).length}</strong><small>در این نشست</small></article><article className="stat card"><span>ثبت مستند تصویری</span><strong>{records.filter(r => r.category === "گزارش فضای سبز").length}</strong><small>در این نشست</small></article></div>
+      <div className="section-heading spaced"><div><h2>درخواست خرید لوازم و خدمات فضای سبز</h2><p>درخواست برای تأیید مدیر و تأمین اعتبار حسابدار ارسال می‌شود.</p></div><span className="tag">{purchaseRequests.filter(x=>x.requester==="مسئول فضای سبز").length} درخواست ثبت‌شده</span></div>
+      <form className="card entry-form" onSubmit={submitPurchase}>
+        <label>شرح کالا یا خدمت<input required value={purchaseForm.title} onChange={e=>setPurchaseForm({...purchaseForm,title:e.target.value})} placeholder="مثلاً خاک، کود، گلدان یا تعمیر سیستم آبیاری"/></label>
+        <label>تعداد<input type="number" min="1" step="1" required value={purchaseForm.qty} onChange={e=>setPurchaseForm({...purchaseForm,qty:e.target.value})}/></label>
+        <label>برآورد هزینه (تومان)<input type="number" min="1" required value={purchaseForm.estimate} onChange={e=>setPurchaseForm({...purchaseForm,estimate:e.target.value})}/></label>
+        <label>توضیحات<input value={purchaseForm.detail} onChange={e=>setPurchaseForm({...purchaseForm,detail:e.target.value})} placeholder="دلیل نیاز یا محل مصرف"/></label>
+        <button className="primary">ارسال درخواست خرید به مدیر و حسابدار</button>
+      </form>
+      {purchaseNotice&&<p className="hint" role="status">{purchaseNotice}</p>}
       <div className="card checklist-group">{tasks.filter(t => t.owner === "مسئول فضای سبز").map(t => <label className="checklist-row" key={t.id}><input type="checkbox" checked={t.done} onChange={e => setTasks(old => old.map(x => x.id === t.id ? { ...x, done: e.target.checked } : x))} /><span>{t.title}<small>{t.frequency}</small></span><b>{t.done ? "انجام شد" : "باقی‌مانده"}</b></label>)}</div>
       <form className="card entry-form" onSubmit={addUpload}>
         <label>گزارش فعالیت / مشکل<input required value={uploadForm.title} onChange={e => setUploadForm({ ...uploadForm, title: e.target.value })} placeholder="مثلاً تعویض قطره‌چکان‌ها" /></label>
