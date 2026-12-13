@@ -4,6 +4,9 @@ import { calculateWaterBill, type WaterUnit } from "./water";
 type Resident = { id: number; unit: string; name: string; phone: string; role: string; };
 type Transaction = { id: number; title: string; category: string; amount: number; date: string; };
 type Resolution = { id: number; title: string; detail: string; date: string; };
+type Role = "مدیر"|"حسابدار"|"عضو هیئت‌مدیره"|"مسئول خرید"|"مسئول تأسیسات"|"ساکن";
+type WorkItem = {id:number; title:string; place:string; detail:string; priority:string; status:string; date:string};
+type BuyItem = {id:number; title:string; qty:number; cost:number; supplier:string; status:string; date:string};
 
 const demoUnits: WaterUnit[] = [
   { id: "1", title: "واحد ۱", previousReading: 120, currentReading: 138 },
@@ -16,6 +19,14 @@ const today=()=>new Date().toLocaleDateString("fa-IR");
 
 export default function App() {
   const [page,setPage]=useState("نمای کلی");
+  const [role,setRole]=useState<Role>("مدیر");
+  const [financeForResidents,setFinanceForResidents]=useState(false);
+  const [board,setBoard]=useState([{id:1,name:"مریم احمدی",active:true},{id:2,name:"حسین کریمی",active:false}]);
+  const [boardName,setBoardName]=useState("");
+  const [work,setWork]=useState<WorkItem[]>([]);
+  const [buy,setBuy]=useState<BuyItem[]>([]);
+  const [workForm,setWorkForm]=useState({title:"",place:"",detail:"",priority:"عادی"});
+  const [buyForm,setBuyForm]=useState({title:"",qty:"1",cost:"",supplier:""});
   const [amount,setAmount]=useState("480000");
   const [includeCommon,setIncludeCommon]=useState(false);
   const [commonConsumption,setCommonConsumption]=useState("0");
@@ -41,7 +52,7 @@ export default function App() {
     try{return calculateWaterBill(Number(amount),units,includeCommon,Number(commonConsumption),commonMode);}
     catch{return [];}
   },[amount,units,includeCommon,commonConsumption,commonMode]);
-  const nav=["نمای کلی","مدیریت آب","امور مالی","ساکنان","هیئت‌مدیره","تأسیسات","خرید و تدارکات"];
+  const nav=["نمای کلی","مدیریت آب","امور مالی","ساکنان","هیئت‌مدیره","تأسیسات","خرید و تدارکات","مدیریت دسترسی"];
   const updateUnit=(index:number,key:"previousReading"|"currentReading",value:number)=>setUnits(old=>old.map((u,i)=>i===index?{...u,[key]:value}:u));
 
   function addResident(e:FormEvent){
@@ -59,6 +70,9 @@ export default function App() {
     setTransactionForm({title:"",category:"شارژ",amount:""});
     setNotice("تراکنش به فهرست نمایشی اضافه شد.");
   }
+  function addWork(e:FormEvent){e.preventDefault();if(!workForm.title.trim()||!workForm.place.trim())return;setWork(old=>[{...workForm,id:Date.now(),status:"جدید",date:today()},...old]);setWorkForm({title:"",place:"",detail:"",priority:"عادی"});setNotice("درخواست تأسیسات ثبت شد.");}
+  function addBuy(e:FormEvent){e.preventDefault();const qty=Number(buyForm.qty),cost=Number(buyForm.cost);if(!buyForm.title.trim()||!Number.isInteger(qty)||qty<1||!Number.isFinite(cost)||cost<0)return;setBuy(old=>[{...buyForm,qty,cost,id:Date.now(),status:"در انتظار تأیید",date:today()},...old]);setBuyForm({title:"",qty:"1",cost:"",supplier:""});setNotice("درخواست خرید ثبت شد.");}
+  function addMember(e:FormEvent){e.preventDefault();if(!boardName.trim())return;setBoard(old=>[...old,{id:Date.now(),name:boardName.trim(),active:true}]);setBoardName("");setNotice("عضو با دسترسی فعال اضافه شد.");}
   function addResolution(e:React.FormEvent){
     e.preventDefault();
     if(!resolutionForm.title.trim())return;
@@ -71,11 +85,11 @@ export default function App() {
     <aside className="sidebar">
       <div className="brand"><span className="brand-mark">آ</span><div><strong>آسمان</strong><small>مدیریت هوشمند ساختمان</small></div></div>
       <div className="side-label">منوی اصلی</div>
-      <nav>{nav.map((item,index)=><button key={item} className={page===item?"nav-item active":"nav-item"} onClick={()=>{setPage(item);setNotice("");}}><span>{["⌂","◉","▤","♙","♧","⚙","▣"][index]}</span>{item}</button>)}</nav>
+      <nav>{nav.map((item,index)=><button key={item} className={page===item?"nav-item active":"nav-item"} onClick={()=>{setPage(item);setNotice("");}}><span>{["⌂","◉","▤","♙","♧","⚙","▣","⚿"][index]}</span>{item}</button>)}</nav>
       <div className="sidebar-bottom"><span className="status-dot"/> نسخه نمایشی سامانه</div>
     </aside>
     <main className="main">
-      <header className="topbar"><div><span className="eyebrow">پنل مدیریت</span><h1>{page}</h1></div><div className="profile"><div className="avatar">م</div><div><b>مدیر ساختمان</b><small>ساختمان آسمان</small></div><span>⌄</span></div></header>
+      <header className="topbar"><div><span className="eyebrow">پنل مدیریت</span><h1>{page}</h1></div><div className="profile"><div className="avatar">م</div><div><b>{role}</b><small>نقش آزمایشی فعال</small></div><select value={role} onChange={e=>setRole(e.target.value as Role)} aria-label="انتخاب نقش">{(["مدیر","حسابدار","عضو هیئت‌مدیره","مسئول خرید","مسئول تأسیسات","ساکن"] as Role[]).map(x=><option key={x}>{x}</option>)}</select></div></header>
       <section className="content">
         {page==="نمای کلی"&&<>
           <div className="welcome"><div><span className="eyebrow light">خوش آمدید</span><h2>مدیریت ساختمان، ساده و شفاف</h2><p>اطلاعات و امور ساختمان را از یک پنل یکپارچه دنبال کنید.</p></div><div className="welcome-icon">⌂</div></div>
@@ -116,7 +130,7 @@ export default function App() {
           </form>
           <div className="card table-wrap"><table><thead><tr><th>واحد</th><th>نام</th><th>تماس</th><th>نوع سکونت</th></tr></thead><tbody>{residents.map(r=><tr key={r.id}><td>{r.unit}</td><td>{r.name}</td><td>{r.phone||"—"}</td><td><span className="soft-tag">{r.role}</span></td></tr>)}</tbody></table></div>
         </>}
-        {page==="امور مالی"&&<>
+        {page==="امور مالی"&&<>{role==="مدیر"||role==="حسابدار"||(role==="ساکن"&&financeForResidents)?<>
           <div className="section-heading"><div><h2>دفتر مالی ساختمان</h2><p>ثبت آزمایشی درآمدها و هزینه‌ها</p></div><span className="tag">غیرقطعی</span></div>
           <div className="stats"><article className="stat card"><span>جمع مبالغ ثبت‌شده</span><strong>{money(transactions.reduce((s,t)=>s+t.amount,0))}</strong><small>بدون تفکیک دریافت و پرداخت</small></article><article className="stat card"><span>تعداد تراکنش‌ها</span><strong>{transactions.length.toLocaleString("fa-IR")}</strong><small>داده همین نشست</small></article></div>
           <form className="card entry-form" onSubmit={addTransaction}>
@@ -127,7 +141,7 @@ export default function App() {
           </form>
           <div className="card table-wrap"><table><thead><tr><th>شرح</th><th>دسته‌بندی</th><th>تاریخ</th><th>مبلغ</th></tr></thead><tbody>{transactions.map(t=><tr key={t.id}><td>{t.title}</td><td>{t.category}</td><td>{t.date}</td><td className="amount">{money(t.amount)}</td></tr>)}</tbody></table></div>
         </>}
-        {page==="هیئت‌مدیره"&&<>
+        {page==="هیئت‌مدیره"&&<>{["مدیر","حسابدار","عضو هیئت‌مدیره"].includes(role)?<>
           <div className="section-heading"><div><h2>مصوبات و اطلاعیه‌های هیئت‌مدیره</h2><p>ثبت و نمایش موارد در تابلوی اعلانات</p></div><span className="tag">تابلوی اعلانات</span></div>
           <form className="card entry-form resolution-form" onSubmit={addResolution}>
             <label>عنوان مصوبه یا اطلاعیه<input value={resolutionForm.title} onChange={e=>setResolutionForm({...resolutionForm,title:e.target.value})} placeholder="عنوان جلسه یا تصمیم" required/></label>
@@ -136,12 +150,11 @@ export default function App() {
           </form>
           <div className="card list-card">{resolutions.map(r=><article className="resolution-item" key={r.id}><div className="resolution-date">{r.date}</div><h3>{r.title}</h3><p>{r.detail||"بدون توضیحات تکمیلی"}</p></article>)}</div>
         </>}
-        {(page==="تأسیسات"||page==="خرید و تدارکات")&&<>
-          <div className="section-heading"><div><h2>{page}</h2><p>فضای آماده توسعه برای ثبت و پیگیری درخواست‌ها</p></div><span className="tag">در حال توسعه</span></div>
-          <div className="card placeholder-panel"><div className="placeholder-icon">{page==="تأسیسات"?"⚙":"▣"}</div><h3>زیرساخت این بخش آماده‌سازی شده است</h3><p>{page==="تأسیسات"?"در مرحله بعد فرم ثبت سرویس، خرابی، بازدید و وضعیت پیگیری تجهیزات اضافه می‌شود.":"در مرحله بعد درخواست خرید، تأمین‌کننده، فاکتور و تأیید هزینه اضافه می‌شود."}</p></div>
-        </>}
+        {page==="تأسیسات"&&<>{["مدیر","مسئول تأسیسات"].includes(role)?<><div className="section-heading"><div><h2>درخواست‌های تأسیسات</h2><p>ثبت خرابی، سرویس و پیگیری وضعیت تجهیزات</p></div><span className="tag">{work.length} درخواست</span></div><form className="card entry-form" onSubmit={addWork}><label>عنوان درخواست<input required value={workForm.title} onChange={e=>setWorkForm({...workForm,title:e.target.value})} placeholder="مثلاً خرابی پمپ"/></label><label>تجهیز یا محل<input required value={workForm.place} onChange={e=>setWorkForm({...workForm,place:e.target.value})} placeholder="موتورخانه، آسانسور..."/></label><label>اولویت<select value={workForm.priority} onChange={e=>setWorkForm({...workForm,priority:e.target.value})}><option>عادی</option><option>مهم</option><option>فوری</option></select></label><label>شرح<input value={workForm.detail} onChange={e=>setWorkForm({...workForm,detail:e.target.value})}/></label><button className="primary">ثبت درخواست</button></form><div className="card table-wrap"><table><thead><tr><th>عنوان</th><th>محل</th><th>اولویت</th><th>تاریخ</th><th>وضعیت</th></tr></thead><tbody>{work.map(x=><tr key={x.id}><td>{x.title}<br/>{x.detail}</td><td>{x.place}</td><td>{x.priority}</td><td>{x.date}</td><td><select value={x.status} onChange={e=>setWork(old=>old.map(y=>y.id===x.id?{...y,status:e.target.value}:y))}><option>جدید</option><option>در حال پیگیری</option><option>انجام‌شده</option><option>لغوشده</option></select></td></tr>)}</tbody></table></div></>:<div className="card placeholder-panel">این بخش برای مدیر و مسئول تأسیسات فعال است.</div>}</>}
+        {page==="خرید و تدارکات"&&<>{["مدیر","مسئول خرید"].includes(role)?<><div className="section-heading"><div><h2>درخواست‌های خرید</h2><p>ثبت نیاز، برآورد هزینه و تأیید مدیر</p></div><span className="tag">{buy.length} درخواست</span></div><form className="card entry-form" onSubmit={addBuy}><label>کالا یا خدمت<input required value={buyForm.title} onChange={e=>setBuyForm({...buyForm,title:e.target.value})}/></label><label>تعداد<input type="number" min="1" step="1" required value={buyForm.qty} onChange={e=>setBuyForm({...buyForm,qty:e.target.value})}/></label><label>هزینه تخمینی (تومان)<input type="number" min="0" required value={buyForm.cost} onChange={e=>setBuyForm({...buyForm,cost:e.target.value})}/></label><label>تأمین‌کننده<input value={buyForm.supplier} onChange={e=>setBuyForm({...buyForm,supplier:e.target.value})}/></label><button className="primary">ثبت درخواست خرید</button></form><div className="card table-wrap"><table><thead><tr><th>کالا</th><th>تعداد</th><th>هزینه تخمینی</th><th>تأمین‌کننده</th><th>تاریخ</th><th>وضعیت</th></tr></thead><tbody>{buy.map(x=><tr key={x.id}><td>{x.title}</td><td>{x.qty}</td><td>{money(x.cost)}</td><td>{x.supplier||"—"}</td><td>{x.date}</td><td><select disabled={role!=="مدیر"} value={x.status} onChange={e=>setBuy(old=>old.map(y=>y.id===x.id?{...y,status:e.target.value}:y))}><option>در انتظار تأیید</option><option>تأیید شد</option><option>خریداری شد</option><option>رد شد</option></select></td></tr>)}</tbody></table></div></>:<div className="card placeholder-panel">این بخش برای مدیر و مسئول خرید فعال است.</div>}</>}
+        {page==="مدیریت دسترسی"&&<>{role==="مدیر"?<><div className="section-heading"><div><h2>مدیریت نقش‌ها و دسترسی‌ها</h2><p>لغو دسترسی بدون حذف عضو از فهرست</p></div></div><div className="card access-card"><label className="check-row"><input type="checkbox" checked={financeForResidents} onChange={e=>setFinanceForResidents(e.target.checked)}/> فعال‌سازی مشاهده امور مالی برای ساکنان</label></div><form className="card entry-form" onSubmit={addMember}><label>نام عضو هیئت‌مدیره<input required value={boardName} onChange={e=>setBoardName(e.target.value)} placeholder="نام و نام خانوادگی"/></label><button className="primary">افزودن عضو و اعطای دسترسی</button></form><div className="card table-wrap"><table><thead><tr><th>عضو</th><th>وضعیت دسترسی</th><th>عملیات</th></tr></thead><tbody>{board.map(x=><tr key={x.id}><td>{x.name}</td><td>{x.active?"فعال":"لغوشده"}</td><td><button className="text-button" onClick={()=>setBoard(old=>old.map(y=>y.id===x.id?{...y,active:!y.active}:y))}>{x.active?"لغو دسترسی":"اعطای مجدد"}</button></td></tr>)}</tbody></table></div><p className="hint">مدیر و حسابدار همیشه به صفحه هیئت‌مدیره دسترسی نمایشی دارند.</>:<div className="card placeholder-panel">فقط مدیر می‌تواند دسترسی‌ها را مدیریت کند.</div>}</>}
         {notice&&<div className="notice" role="status">{notice}<button onClick={()=>setNotice("")} aria-label="بستن">×</button></div>}
-        <p className="demo-note">نسخه آزمایشی: داده‌ها فقط در حافظه همین نشست نگهداری می‌شوند؛ هنوز ذخیره دائمی، ورود کاربران یا کنترل دسترسی واقعی فعال نیست.</p>
+        <p className="demo-note">نسخه آزمایشی عملیاتی: فرم‌ها و گردش وضعیت در همین نشست فعال‌اند؛ داده‌ها هنوز روی سرور ذخیره نمی‌شوند و انتخاب نقش/مجوزها امنیت واقعی ایجاد نمی‌کند.</p>
       </section>
     </main>
   </div>;
