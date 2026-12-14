@@ -1,6 +1,6 @@
 import { useEffect, useState, type FormEvent } from "react";
 
-type Role = "مدیر" | "حسابدار" | "عضو هیئت‌مدیره" | "مسئول خرید" | "مسئول تأسیسات" | "مسئول فضای سبز" | "ساکن";
+type Role = "مدیر" | "حسابدار" | "عضو هیئت‌مدیره" | "مسئول خرید" | "مسئول تأسیسات" | "مسئول فضای سبز" | "سرایدار" | "نگهبان" | "ساکن";
 type UploadRecord = { id: number; title: string; category: string; author: string; files: string[]; date: string };
 type ChecklistItem = { id: number; title: string; frequency: string; owner: string; done: boolean };
 type InboxMessage = {id:number;to:string;from:string;subject:string;body:string;date:string;read:boolean};
@@ -47,11 +47,19 @@ export default function OperationsHub({ page, role, accountBalances, onPurchaseC
   const [purchaseFiles,setPurchaseFiles]=useState<Record<number,string[]>>({});
   const [purchaseFinish,setPurchaseFinish]=useState<Record<number,{supplier:string;cost:string}>>({});
   const [purchaseNotice,setPurchaseNotice]=useState("");
+  const [staffTasks,setStaffTasks]=useState<any[]>(()=>{try{return JSON.parse(localStorage.getItem("aseman_staff_tasks_v1")||"[]");}catch{return [];}});
+  const [staffRequests,setStaffRequests]=useState<any[]>(()=>{try{return JSON.parse(localStorage.getItem("aseman_staff_requests_v1")||"[]");}catch{return [];}});
+  const [staffTaskForm,setStaffTaskForm]=useState({owner:"سرایدار",frequency:"روزانه",title:""});
+  const [staffRequestForm,setStaffRequestForm]=useState({title:"",detail:""});
+  const [staffMessageForm,setStaffMessageForm]=useState({to:"سرایدار",subject:"",body:""});
   useEffect(()=>{localStorage.setItem("aseman_purchase_requests_v1",JSON.stringify(purchaseRequests));},[purchaseRequests]);
+  useEffect(()=>{localStorage.setItem("aseman_staff_tasks_v1",JSON.stringify(staffTasks));},[staffTasks]);
+  useEffect(()=>{localStorage.setItem("aseman_staff_requests_v1",JSON.stringify(staffRequests));},[staffRequests]);
   useEffect(()=>{localStorage.setItem("aseman_inbox_v1",JSON.stringify(messages));const unread=messages.filter(m=>m.to===role&&!m.read).length;onUnreadChange?.(unread);},[messages,role,onUnreadChange]);
   function sendMessage(to:string,subject:string,body:string,from=role){setMessages(old=>[{id:Date.now()+Math.floor(Math.random()*1000),to,from,subject,body,date:today(),read:false},...old]);}
 
   function addTask(e:FormEvent){e.preventDefault();if(role!=="مدیر"||!tasksForm.title.trim())return;setTasks(old=>[...old,{id:Date.now(),...tasksForm,done:false}]);setTasksForm({title:"",frequency:"روزانه",owner:"مسئول تأسیسات"});}
+  function submitStaffRequest(e:FormEvent){e.preventDefault();if(!staffRequestForm.title.trim())return;setStaffRequests(old=>[{id:Date.now(),from:role,title:staffRequestForm.title.trim(),detail:staffRequestForm.detail,date:today(),status:"در انتظار بررسی مدیر"},...old]);sendMessage("مدیر","درخواست "+role+" · "+staffRequestForm.title,staffRequestForm.detail||"درخواست جدید ثبت شده است.");setStaffRequestForm({title:"",detail:""});}
   function submitPurchase(e:FormEvent){e.preventDefault();const qty=Number(purchaseForm.qty),estimate=Number(purchaseForm.estimate);if(!purchaseForm.title.trim()||!Number.isInteger(qty)||qty<1||!Number.isFinite(estimate)||estimate<=0)return;const id=Date.now();setPurchaseRequests(old=>[{id,...purchaseForm,qty,estimate,requester:role,date:today(),managerApproved:role==="مدیر",accountantApproved:false,funded:0,status:"در انتظار تأیید مدیر و تأمین اعتبار حسابدار",supplier:"",finalCost:0,documents:[]},...old]);sendMessage("مدیر","درخواست جدید از "+role,purchaseForm.title+" · تعداد: "+qty+" · برآورد: "+money(estimate));sendMessage("حسابدار","درخواست جدید برای بررسی اعتبار",purchaseForm.title+" · درخواست‌کننده: "+role+" · برآورد: "+money(estimate));setPurchaseForm({title:"",qty:"1",estimate:"",detail:""});setPurchaseNotice("درخواست خرید برای بررسی مدیر و حسابدار ثبت شد.");}
   function approveManager(id:number){const req=purchaseRequests.find(x=>x.id===id);setPurchaseRequests(old=>old.map(x=>x.id===id?{...x,managerApproved:true,status:x.accountantApproved?"ارسال به کارتابل مسئول خرید":"در انتظار تأمین اعتبار حسابدار"}:x));if(req){sendMessage(req.requester,"درخواست شما تأیید مدیر شد",req.title+"؛ "+(req.accountantApproved?"در انتظار اقدام مسئول خرید است.":"در انتظار تأمین اعتبار حسابدار است."));if(req.accountantApproved)sendMessage("مسئول خرید","درخواست آماده خرید",req.title+" پس از تأیید مدیر و حسابدار آماده اقدام است.");}}
   function fundPurchase(id:number,budget:number){if(!Number.isFinite(budget)||budget<=0)return;const req=purchaseRequests.find(x=>x.id===id);setPurchaseRequests(old=>old.map(x=>x.id===id?{...x,accountantApproved:true,funded:budget,status:x.managerApproved?"ارسال به کارتابل مسئول خرید":"در انتظار تأیید مدیر"}:x));if(req){sendMessage(req.requester,"اعتبار درخواست شما ثبت شد",req.title+" · اعتبار مصوب: "+money(budget));if(req.managerApproved)sendMessage("مسئول خرید","درخواست آماده خرید",req.title+" · اعتبار مصوب: "+money(budget));}}
