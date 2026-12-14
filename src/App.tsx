@@ -7,15 +7,17 @@ type Transaction = { id: number; title: string; category: string; amount: number
 type Transfer = { id:number; from:"جاری"|"عمرانی"|"فوق‌العاده"; to:"جاری"|"عمرانی"|"فوق‌العاده"; amount:number; detail:string; boardVotes:number[]; managerApproved:boolean; accountantApproved:boolean; status:string; };
 
 type Resolution = { id: number; title: string; detail: string; date: string; image?: string; };
-type Role = "مدیر"|"حسابدار"|"عضو هیئت‌مدیره"|"مسئول خرید"|"مسئول تأسیسات"|"مسئول فضای سبز"|"ساکن";
+type Role = "مدیر"|"حسابدار"|"عضو هیئت‌مدیره"|"مسئول خرید"|"مسئول تأسیسات"|"مسئول فضای سبز"|"سرایدار"|"نگهبان"|"ساکن";
 
 const rolePages: Record<Role, string[]> = {
-  "مدیر": ["خروجی اکسل","خروجی ورد","نمای کلی","مدیریت آب","امور مالی","ساکنان","هیئت‌مدیره","تأسیسات","خرید و تدارکات","مدیریت دسترسی","حساب کاربری و پرداخت","درخواست خرید","درخواست‌ها و گزارش‌ها","اسناد و مدارک","چک‌لیست‌ها","فضای سبز","ماشین حساب","یادداشت و یادآوری","اشتراک و تعرفه‌ها"],
+  "مدیر": ["خروجی اکسل","خروجی ورد","نمای کلی","مدیریت آب","امور مالی","ساکنان","هیئت‌مدیره","تأسیسات","خرید و تدارکات","مدیریت دسترسی","حساب کاربری و پرداخت","درخواست خرید","درخواست‌ها و گزارش‌ها","اسناد و مدارک","چک‌لیست‌ها","فضای سبز","سرایداری و نگهبانی","ماشین حساب","یادداشت و یادآوری","اشتراک و تعرفه‌ها"],
   "حسابدار": ["خروجی اکسل","خروجی ورد","نمای کلی","مدیریت آب","امور مالی","حساب کاربری و پرداخت","درخواست خرید","درخواست‌ها و گزارش‌ها","اسناد و مدارک","ماشین حساب","یادداشت و یادآوری","اشتراک و تعرفه‌ها"],
   "عضو هیئت‌مدیره": ["خروجی اکسل","خروجی ورد","نمای کلی","امور مالی","هیئت‌مدیره","ماشین حساب","یادداشت و یادآوری","اشتراک و تعرفه‌ها"],
   "مسئول خرید": ["نمای کلی","خرید و تدارکات","درخواست خرید","درخواست‌ها و گزارش‌ها","اسناد و مدارک","ماشین حساب","یادداشت و یادآوری","اشتراک و تعرفه‌ها"],
   "مسئول تأسیسات": ["نمای کلی","مدیریت آب","تأسیسات","درخواست خرید","درخواست‌ها و گزارش‌ها","چک‌لیست‌ها","ماشین حساب","یادداشت و یادآوری","اشتراک و تعرفه‌ها"],
   "مسئول فضای سبز": ["نمای کلی","درخواست خرید","درخواست‌ها و گزارش‌ها","چک‌لیست‌ها","فضای سبز","ماشین حساب","یادداشت و یادآوری","اشتراک و تعرفه‌ها"],
+  "سرایدار": ["نمای کلی","سرایداری و نگهبانی","صندوق پیام‌ها"],
+  "نگهبان": ["نمای کلی","سرایداری و نگهبانی","صندوق پیام‌ها"],
   "ساکن": ["نمای کلی","مدیریت آب","درخواست‌ها و گزارش‌ها","ماشین حساب","یادداشت و یادآوری","اشتراک و تعرفه‌ها"]
 };
 type WorkItem = {id:number; title:string; place:string; detail:string; priority:string; status:string; date:string};
@@ -91,7 +93,7 @@ export default function App() {
     try{return calculateWaterBill(Number(amount),units,includeCommon,Number(commonConsumption),commonMode);}
     catch{return [];}
   },[amount,units,includeCommon,commonConsumption,commonMode]);
-  const nav=["نمای کلی","مدیریت آب","امور مالی","ساکنان","هیئت‌مدیره","تأسیسات","خرید و تدارکات","مدیریت دسترسی","حساب کاربری و پرداخت","درخواست خرید","صندوق پیام‌ها","درخواست‌ها و گزارش‌ها","اسناد و مدارک","چک‌لیست‌ها","فضای سبز","تنظیمات ظاهری","ماشین حساب","یادداشت و یادآوری","اشتراک و تعرفه‌ها","خروجی اکسل","خروجی ورد"];
+  const nav=["نمای کلی","مدیریت آب","امور مالی","ساکنان","هیئت‌مدیره","تأسیسات","خرید و تدارکات","مدیریت دسترسی","حساب کاربری و پرداخت","درخواست خرید","صندوق پیام‌ها","درخواست‌ها و گزارش‌ها","اسناد و مدارک","چک‌لیست‌ها","فضای سبز","تنظیمات ظاهری","ماشین حساب","یادداشت و یادآوری","اشتراک و تعرفه‌ها","خروجی اکسل","خروجی ورد","سرایداری و نگهبانی"];
   const visibleNav=nav.filter(item=>rolePages[role].includes(item));
   const updateUnit=(index:number,key:"previousReading"|"currentReading",value:number)=>setUnits(old=>old.map((u,i)=>i===index?{...u,[key]:value}:u));
   const exportOfficeReport=(format:"excel"|"word")=>{
@@ -180,7 +182,7 @@ export default function App() {
         {page==="نمای کلی"&&<>
           
           <div className="welcome dashboard-welcome"><div><span className="welcome-kicker">ASeman · BUILDING MANAGEMENT</span><h2>مدیریت ساختمان، ساده و شفاف</h2><p>همه امور ساختمان در یک فضای منظم و یکپارچه.</p></div><div className="welcome-mark" aria-hidden="true">آ</div></div>
-          <div className="role-switcher card"><div className="role-current"><span className="role-avatar" aria-hidden="true">♙</span><div><b>{role}</b><small>نقش فعال</small></div></div><div className="role-tools"><select value={role} onChange={e=>{const nextRole=e.target.value as Role;setRole(nextRole);if(!rolePages[nextRole].includes(page))setPage("نمای کلی");}} aria-label="انتخاب نقش">{(["مدیر","حسابدار","عضو هیئت‌مدیره","مسئول خرید","مسئول تأسیسات","مسئول فضای سبز","ساکن"] as Role[]).map(x=><option key={x}>{x}</option>)}</select><button className="role-icon-button" type="button" onClick={()=>setPage("تنظیمات ظاهری")} title="تنظیمات ظاهری" aria-label="تنظیمات ظاهری">⚙</button><button className="role-icon-button" type="button" onClick={()=>setPage("صندوق پیام‌ها")} title="صندوق پیام‌ها" aria-label="صندوق پیام‌ها">✉{inboxUnread>0&&<i>{inboxUnread.toLocaleString("fa-IR")}</i>}</button></div></div>
+          <div className="role-switcher card"><div className="role-current"><span className="role-avatar" aria-hidden="true">♙</span><div><b>{role}</b><small>نقش فعال</small></div></div><div className="role-tools"><select value={role} onChange={e=>{const nextRole=e.target.value as Role;setRole(nextRole);if(!rolePages[nextRole].includes(page))setPage("نمای کلی");}} aria-label="انتخاب نقش">{(["مدیر","حسابدار","عضو هیئت‌مدیره","مسئول خرید","مسئول تأسیسات","مسئول فضای سبز","سرایدار","نگهبان","ساکن"] as Role[]).map(x=><option key={x}>{x}</option>)}</select><button className="role-icon-button" type="button" onClick={()=>setPage("تنظیمات ظاهری")} title="تنظیمات ظاهری" aria-label="تنظیمات ظاهری">⚙</button><button className="role-icon-button" type="button" onClick={()=>setPage("صندوق پیام‌ها")} title="صندوق پیام‌ها" aria-label="صندوق پیام‌ها">✉{inboxUnread>0&&<i>{inboxUnread.toLocaleString("fa-IR")}</i>}</button></div></div>
           <div className="stats">
             <article className="stat card"><span>واحدهای تعریف‌شده</span><strong>{units.length.toLocaleString("fa-IR")}</strong><small>نمونه اولیه</small></article>
             <article className="stat card"><span>ساکنان ثبت‌شده</span><strong>{residents.length.toLocaleString("fa-IR")}</strong><small>در فهرست نمایشی</small></article>
@@ -387,7 +389,7 @@ export default function App() {
             ) : <div className="card placeholder-panel">فقط مدیر می‌تواند دسترسی‌ها را مدیریت کند.</div>}
           </div>
         )}
-        {nav.slice(8,16).includes(page) && <OperationsHub page={page} role={role} accountBalances={(["جاری","عمرانی","فوق‌العاده"] as const).reduce((out,account)=>({...out,[account]:transactions.filter(t=>t.account===account).reduce((sum,t)=>sum+(t.kind==="دریافت"?t.amount:-t.amount),0)}),{} as Record<"جاری"|"عمرانی"|"فوق‌العاده",number>)} onUnreadChange={setInboxUnread} onPurchaseComplete={(title,amount)=>setTransactions(old=>[{id:Date.now(),title:"خرید: "+title,category:"خرید و تدارکات",amount,date:today(),account:"جاری",kind:"هزینه"},...old])} />}
+        {(nav.slice(8,16).includes(page)||page==="سرایداری و نگهبانی"||page==="صندوق پیام‌ها") && <OperationsHub page={page} role={role} accountBalances={(["جاری","عمرانی","فوق‌العاده"] as const).reduce((out,account)=>({...out,[account]:transactions.filter(t=>t.account===account).reduce((sum,t)=>sum+(t.kind==="دریافت"?t.amount:-t.amount),0)}),{} as Record<"جاری"|"عمرانی"|"فوق‌العاده",number>)} onUnreadChange={setInboxUnread} onPurchaseComplete={(title,amount)=>setTransactions(old=>[{id:Date.now(),title:"خرید: "+title,category:"خرید و تدارکات",amount,date:today(),account:"جاری",kind:"هزینه"},...old])} />}
         {notice&&<div className="notice" role="status">{notice}<button onClick={()=>setNotice("")} aria-label="بستن">×</button></div>}
         <p className="demo-note">نسخه نمایشی است؛ احراز هویت، ذخیره امن فایل‌ها و داده‌ها، پیامک/ایمیل دعوت و اتصال واقعی درگاه پرداخت هنوز به بک‌اند نیاز دارند.</p>
       </section>
