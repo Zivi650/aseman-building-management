@@ -34,6 +34,8 @@ const today=()=>new Date().toLocaleDateString("fa-IR");
 
 export default function App() {
   const [page,setPage]=useState("نمای کلی");
+  const [buildingName,setBuildingName]=useState(()=>localStorage.getItem("aseman-building-name")||"");
+  const [buildingNameDraft,setBuildingNameDraft]=useState(()=>localStorage.getItem("aseman-building-name")||"");
   const [iconColor,setIconColor]=useState("#d4b875");
   const [backgroundColor,setBackgroundColor]=useState("#f4f6fa");
   const [backgroundImage,setBackgroundImage]=useState("");
@@ -171,7 +173,7 @@ export default function App() {
       <div className="sidebar-bottom"><span className="status-dot"/> نسخه نمایشی سامانه</div>
     </aside>
     <main className="main">
-      <header className="topbar"><div><span className="eyebrow">سامانه مدیریت ساختمان آسمان</span><h1>{page}</h1></div></header>
+      <header className="topbar"><div><span className="eyebrow">{buildingName || "سامانه مدیریت ساختمان آسمان"}</span><h1>{page}</h1></div></header>
       <section className="content">
         {(page==="خروجی اکسل"||page==="خروجی ورد")&&<div className="card placeholder-panel">
           <h2>دریافت گزارش‌های ساختمان</h2>
@@ -181,7 +183,8 @@ export default function App() {
         </div>}
         {page==="نمای کلی"&&<>
           
-          <div className="welcome dashboard-welcome"><div><span className="welcome-kicker">ASeman · BUILDING MANAGEMENT</span><h2>مدیریت ساختمان، ساده و شفاف</h2><p>همه امور ساختمان در یک فضای منظم و یکپارچه.</p></div><div className="welcome-mark" aria-hidden="true">آ</div></div>
+          {!buildingName && role==="مدیر" && <form className="card entry-form building-setup-card" onSubmit={e=>{e.preventDefault();const name=buildingNameDraft.trim();if(!name)return;setBuildingName(name);localStorage.setItem("aseman-building-name",name);}}><div className="wide-field"><h2>به سامانه آسمان خوش آمدید</h2><p>برای شروع، مدیر نام ساختمان را تعریف کند.</p></div><label className="wide-field">نام ساختمان<input required autoFocus value={buildingNameDraft} onChange={e=>setBuildingNameDraft(e.target.value)} placeholder="مثلاً مجتمع مسکونی آسمان"/></label><button className="primary">ثبت نام ساختمان و شروع کار</button></form>}
+          <div className="welcome dashboard-welcome"><div><span className="welcome-kicker">ASEMAN · BUILDING MANAGEMENT</span><h2>{buildingName ? `مدیریت ${buildingName}` : "مدیریت ساختمان، ساده و شفاف"}</h2><p>همه امور ساختمان در یک فضای منظم و یکپارچه.</p></div><div className="welcome-mark" aria-hidden="true">آ</div></div>
           <div className="role-switcher card"><div className="role-current"><span className="role-avatar" aria-hidden="true">♙</span><div><b>{role}</b><small>نقش فعال</small></div></div><div className="role-tools"><select value={role} onChange={e=>{const nextRole=e.target.value as Role;setRole(nextRole);if(!rolePages[nextRole].includes(page))setPage("نمای کلی");}} aria-label="انتخاب نقش">{(["مدیر","حسابدار","عضو هیئت‌مدیره","مسئول خرید","مسئول تأسیسات","مسئول فضای سبز","سرایدار","نگهبان","ساکن"] as Role[]).map(x=><option key={x}>{x}</option>)}</select><button className="role-icon-button" type="button" onClick={()=>setPage("تنظیمات ظاهری")} title="تنظیمات ظاهری" aria-label="تنظیمات ظاهری">⚙</button><button className="role-icon-button" type="button" onClick={()=>setPage("صندوق پیام‌ها")} title="صندوق پیام‌ها" aria-label="صندوق پیام‌ها">✉{inboxUnread>0&&<i>{inboxUnread.toLocaleString("fa-IR")}</i>}</button></div></div>
           <div className="stats">
             <article className="stat card"><span>واحدهای تعریف‌شده</span><strong>{units.length.toLocaleString("fa-IR")}</strong><small>نمونه اولیه</small></article>
