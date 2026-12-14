@@ -94,7 +94,7 @@ export default function OperationsHub({ page, role, accountBalances, onPurchaseC
         <label>نام و نام خانوادگی<input required value={memberForm.name} onChange={e => setMemberForm({ ...memberForm, name: e.target.value })} /></label>
         <label>شماره واحد<input required value={memberForm.unit} onChange={e => setMemberForm({ ...memberForm, unit: e.target.value })} /></label>
         <label>ایمیل یا شماره موبایل<input required value={memberForm.contact} onChange={e => setMemberForm({ ...memberForm, contact: e.target.value })} placeholder="name@example.com یا 09..." /></label>
-        <label>نقش<select value={memberForm.role} onChange={e => setMemberForm({ ...memberForm, role: e.target.value as Role })}>{(["ساکن", "عضو هیئت‌مدیره", "حسابدار", "مسئول خرید", "مسئول تأسیسات", "مسئول فضای سبز"] as Role[]).map(x => <option key={x}>{x}</option>)}</select></label>
+        <label>نقش<select value={memberForm.role} onChange={e => setMemberForm({ ...memberForm, role: e.target.value as Role })}>{(["ساکن", "عضو هیئت‌مدیره", "حسابدار", "مسئول خرید", "مسئول تأسیسات", "مسئول فضای سبز", "سرایدار", "نگهبان"] as Role[]).map(x => <option key={x}>{x}</option>)}</select></label>
         <button className="primary">افزودن عضو و آماده‌سازی دعوت</button>
       </form>}
       <div className="card table-wrap"><table><thead><tr><th>نام / واحد</th><th>شناسه ورود</th><th>نقش</th><th>اجازه بارگذاری فیش</th><th>اجازه پرداخت درگاه</th></tr></thead><tbody>
