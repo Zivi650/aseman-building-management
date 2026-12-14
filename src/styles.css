@@ -270,3 +270,21 @@
   .role-switcher select{max-width:58%}
   .upload-image-field{grid-column:auto}
 }
+
+
+/* Compact dashboard shortcuts: appearance and inbox icons beside role selector */
+.role-switcher{display:flex;align-items:center;justify-content:space-between;gap:14px}
+.role-switcher .role-current{display:grid;gap:3px;min-width:0}
+.role-switcher .role-current b{font-size:12px;color:#263b5b}
+.role-switcher .role-current small{font-size:10px;color:#9a8350}
+.role-tools{display:flex;align-items:center;gap:9px}
+.role-tools select{min-width:116px;border:1px solid #dfe5ed;border-radius:9px;padding:8px 11px;background:#fff;color:#24344f;font:inherit;font-size:11px}
+.role-icon-button{position:relative;width:38px;height:38px;display:grid;place-items:center;border:1px solid #e5eaf1;border-radius:11px;background:#f8fafc;color:#344765;font-size:18px;cursor:pointer;transition:background .16s ease,transform .16s ease,border-color .16s ease}
+.role-icon-button:hover,.role-icon-button.active{background:#f2ead8;border-color:#c8ad75;color:#8b6c32;transform:translateY(-1px)}
+.role-icon-button i{position:absolute;top:-6px;right:-6px;min-width:17px;height:17px;padding:0 4px;border-radius:10px;background:#d9485f;color:#fff;font-size:9px;font-style:normal;display:grid;place-items:center}
+@media(max-width:620px){
+  .role-switcher{align-items:center;flex-direction:row}
+  .role-tools{gap:6px;flex-wrap:nowrap}
+  .role-tools select{min-width:94px;max-width:118px}
+  .role-icon-button{width:36px;height:36px;flex:0 0 36px}
+}
