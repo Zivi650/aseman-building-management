@@ -47,7 +47,7 @@ export default function OperationsHub({ page, role, accountBalances, onPurchaseC
   const [purchaseFiles,setPurchaseFiles]=useState<Record<number,string[]>>({});
   const [purchaseFinish,setPurchaseFinish]=useState<Record<number,{supplier:string;cost:string}>>({});
   const [purchaseNotice,setPurchaseNotice]=useState("");
-  const [staffTasks,setStaffTasks]=useState<any[]>(()=>{try{return JSON.parse(localStorage.getItem("aseman_staff_tasks_v1")||"[]");}catch{return [];}});
+  const [staffTasks,setStaffTasks]=useState<any[]>(()=>{const defaults=[["روزانه","سرایدار","نظافت ورودی، لابی، راهروها و پاگردها"],["روزانه","سرایدار","جمع‌آوری و انتقال زباله به محل تعیین‌شده"],["روزانه","سرایدار","نظافت آسانسور و دستگیره‌ها"],["روزانه","سرایدار","بررسی روشنایی و گزارش لامپ سوخته"],["روزانه","سرایدار","نظافت پارکینگ و محوطه"],["هفتگی","سرایدار","شست‌وشوی راه‌پله و پاگردها"],["هفتگی","سرایدار","نظافت نرده‌ها و قرنیزها"],["ماهانه","سرایدار","بازبینی ابزار و مواد نظافت و اعلام کسری"],["روزانه","نگهبان","کنترل ورود و خروج و ثبت موارد غیرعادی"],["روزانه","نگهبان","پایش ورودی و درب پارکینگ"],["روزانه","نگهبان","ثبت تردد پیمانکاران و مراجعه‌کنندگان طبق دستور مدیر"],["روزانه","نگهبان","تحویل و ثبت بسته‌ها و امانات طبق رویه ساختمان"],["روزانه","نگهبان","گشت‌زنی محوطه و پارکینگ طبق برنامه"],["روزانه","نگهبان","گزارش فوری موارد مشکوک یا خطر به مدیر"],["روزانه","نگهبان","بررسی ظاهری دوربین‌ها و اعلام خرابی"],["هفتگی","نگهبان","آزمایش ارتباط داخلی و گزارش خرابی"],["هفتگی","نگهبان","مرور شماره‌های ضروری و دستورالعمل اضطراری"],["ماهانه","نگهبان","تحویل گزارش خلاصه وقایع به مدیر"]];try{return JSON.parse(localStorage.getItem("aseman_staff_tasks_v1")||"").length?JSON.parse(localStorage.getItem("aseman_staff_tasks_v1")||""):defaults.map((x,i)=>({id:i+1,frequency:x[0],owner:x[1],title:x[2],done:false}));}catch{return defaults.map((x,i)=>({id:i+1,frequency:x[0],owner:x[1],title:x[2],done:false}));}});
   const [staffRequests,setStaffRequests]=useState<any[]>(()=>{try{return JSON.parse(localStorage.getItem("aseman_staff_requests_v1")||"[]");}catch{return [];}});
   const [staffTaskForm,setStaffTaskForm]=useState({owner:"سرایدار",frequency:"روزانه",title:""});
   const [staffRequestForm,setStaffRequestForm]=useState({title:"",detail:""});
@@ -186,6 +186,30 @@ export default function OperationsHub({ page, role, accountBalances, onPurchaseC
         <button className="primary">ثبت گزارش فضای سبز</button>
       </form>
     </> : <div className="card placeholder-panel">این بخش برای مدیر و مسئول فضای سبز فعال است.</div>}
+  </div>;
+
+
+  if(page==="سرایداری و نگهبانی") return <div className="page-section">
+    {role==="مدیر" ? <>
+      <div className="section-heading"><div><h2>کارتابل سرایداری و نگهبانی</h2><p>تعریف وظایف، نظارت، دریافت درخواست و پیام مستقیم</p></div><span className="tag">{staffRequests.filter(x=>x.status==="در انتظار بررسی مدیر").length} درخواست جدید</span></div>
+      <form className="card entry-form" onSubmit={e=>{e.preventDefault();if(!staffMessageForm.subject.trim()||!staffMessageForm.body.trim())return;sendMessage(staffMessageForm.to,staffMessageForm.subject,staffMessageForm.body);setStaffMessageForm({...staffMessageForm,subject:"",body:""});}}>
+        <label>گیرنده<select value={staffMessageForm.to} onChange={e=>setStaffMessageForm({...staffMessageForm,to:e.target.value})}><option>سرایدار</option><option>نگهبان</option></select></label>
+        <label>موضوع پیام<input required value={staffMessageForm.subject} onChange={e=>setStaffMessageForm({...staffMessageForm,subject:e.target.value})}/></label>
+        <label className="wide-field">متن پیام<textarea required rows={3} value={staffMessageForm.body} onChange={e=>setStaffMessageForm({...staffMessageForm,body:e.target.value})}/></label><button className="primary">ارسال پیام مستقیم</button>
+      </form>
+      <form className="card entry-form" onSubmit={e=>{e.preventDefault();if(!staffTaskForm.title.trim())return;setStaffTasks(old=>[{id:Date.now(),...staffTaskForm,done:false},...old]);setStaffTaskForm({...staffTaskForm,title:""});}}>
+        <label>مسئول<select value={staffTaskForm.owner} onChange={e=>setStaffTaskForm({...staffTaskForm,owner:e.target.value})}><option>سرایدار</option><option>نگهبان</option></select></label><label>تناوب<select value={staffTaskForm.frequency} onChange={e=>setStaffTaskForm({...staffTaskForm,frequency:e.target.value})}>{frequencies.map(f=><option key={f}>{f}</option>)}</select></label><label>وظیفه جدید<input required value={staffTaskForm.title} onChange={e=>setStaffTaskForm({...staffTaskForm,title:e.target.value})}/></label><button className="primary">افزودن به چک‌لیست</button>
+      </form>
+      <h3>چک‌لیست و نظارت</h3>
+      <div className="checklist-accordion-list">{["سرایدار","نگهبان"].map(owner=><details className="card checklist-accordion" key={owner}><summary>{owner}<small>{staffTasks.filter(t=>t.owner===owner&&t.done).length} از {staffTasks.filter(t=>t.owner===owner).length} انجام‌شده</small></summary><div className="checklist-accordion-body">{staffTasks.filter(t=>t.owner===owner).map(t=><label className="checklist-row" key={t.id}><input type="checkbox" checked={t.done} onChange={e=>setStaffTasks(old=>old.map(x=>x.id===t.id?{...x,done:e.target.checked}:x))}/><span>{t.title} · {t.frequency}</span><b>{t.done?"انجام شد":"باقی‌مانده"}</b></label>)}</div></details>)}</div>
+      <h3>درخواست‌های کارکنان</h3><div className="card list-card">{staffRequests.length?staffRequests.map(x=><article className="resolution-item" key={x.id}><div className="resolution-date">{x.date} · {x.from}</div><h3>{x.title}</h3><p>{x.detail}</p><select value={x.status} onChange={e=>setStaffRequests(old=>old.map(y=>y.id===x.id?{...y,status:e.target.value}:y))}><option>در انتظار بررسی مدیر</option><option>در حال پیگیری</option><option>انجام شد</option><option>رد شد</option></select></article>):<p className="empty-state">درخواستی ثبت نشده است.</p>}</div>
+    </> : ["سرایدار","نگهبان"].includes(role) ? <>
+      <div className="section-heading"><div><h2>وظایف من · {role}</h2><p>چک‌لیست را انجام دهید و وضعیت هر مورد را ثبت کنید.</p></div></div>
+      <div className="checklist-accordion-list">{frequencies.map(f=>{const list=staffTasks.filter(t=>t.owner===role&&t.frequency===f);if(!list.length)return null;return <details className="card checklist-accordion" key={f}><summary>{f}<small>{list.filter(t=>t.done).length} از {list.length} انجام‌شده</small></summary><div className="checklist-accordion-body">{list.map(t=><label className="checklist-row" key={t.id}><input type="checkbox" checked={t.done} onChange={e=>setStaffTasks(old=>old.map(x=>x.id===t.id?{...x,done:e.target.checked}:x))}/><span>{t.title}</span><b>{t.done?"انجام شد":"باقی‌مانده"}</b></label>)}</div></details>;})}</div>
+      <form className="card entry-form" onSubmit={submitStaffRequest}><label>موضوع درخواست<input required value={staffRequestForm.title} onChange={e=>setStaffRequestForm({...staffRequestForm,title:e.target.value})}/></label><label className="wide-field">شرح درخواست<textarea rows={3} value={staffRequestForm.detail} onChange={e=>setStaffRequestForm({...staffRequestForm,detail:e.target.value})}/></label><button className="primary">ارسال درخواست به مدیر</button></form>
+      <div className="card list-card"><h3>وضعیت درخواست‌های من</h3>{staffRequests.filter(x=>x.from===role).map(x=><p key={x.id}>{x.title} · {x.status}</p>)}</div>
+    </> : <div className="card placeholder-panel">این بخش فقط برای مدیر، سرایدار و نگهبان فعال است.</div>}
+    <p className="hint">این نسخه نمایشی داده‌ها را در حافظه مرورگر همین دستگاه نگه می‌دارد. برای دریافت پیام و همگام‌سازی واقعی میان دستگاه‌های مدیر و کارکنان، ورود امن و پایگاه‌داده مرکزی لازم است.</p>
   </div>;
 
   return null;
