@@ -11,7 +11,7 @@ type Role = "مدیر"|"حسابدار"|"عضو هیئت‌مدیره"|"مسئو
 
 const rolePages: Record<Role, string[]> = {
   "مدیر": ["خروجی اکسل","خروجی ورد","نمای کلی","مدیریت آب","امور مالی","ساکنان","هیئت‌مدیره","تأسیسات","خرید و تدارکات","مدیریت دسترسی","حساب کاربری و پرداخت","درخواست خرید","درخواست‌ها و گزارش‌ها","اسناد و مدارک","چک‌لیست‌ها","فضای سبز","ماشین حساب","یادداشت و یادآوری","اشتراک و تعرفه‌ها"],
-  "حسابدار": ["خروجی اکسل","خروجی ورد","نمای کلی","مدیریت آب","هیئت‌مدیره","حساب کاربری و پرداخت","درخواست خرید","درخواست‌ها و گزارش‌ها","اسناد و مدارک","ماشین حساب","یادداشت و یادآوری","اشتراک و تعرفه‌ها"],
+  "حسابدار": ["خروجی اکسل","خروجی ورد","نمای کلی","مدیریت آب","امور مالی","هیئت‌مدیره","حساب کاربری و پرداخت","درخواست خرید","درخواست‌ها و گزارش‌ها","اسناد و مدارک","ماشین حساب","یادداشت و یادآوری","اشتراک و تعرفه‌ها"],
   "عضو هیئت‌مدیره": ["خروجی اکسل","خروجی ورد","نمای کلی","امور مالی","هیئت‌مدیره","ماشین حساب","یادداشت و یادآوری","اشتراک و تعرفه‌ها"],
   "مسئول خرید": ["نمای کلی","خرید و تدارکات","درخواست خرید","درخواست‌ها و گزارش‌ها","اسناد و مدارک","ماشین حساب","یادداشت و یادآوری","اشتراک و تعرفه‌ها"],
   "مسئول تأسیسات": ["نمای کلی","مدیریت آب","تأسیسات","درخواست خرید","درخواست‌ها و گزارش‌ها","چک‌لیست‌ها","ماشین حساب","یادداشت و یادآوری","اشتراک و تعرفه‌ها"],
@@ -64,7 +64,6 @@ export default function App() {
   const [amount,setAmount]=useState("480000");
   const [includeCommon,setIncludeCommon]=useState(false);
   const [inboxUnread,setInboxUnread]=useState(0);
-  const [accountantFinanceEnabled,setAccountantFinanceEnabled]=useState(false);
   const [commonConsumption,setCommonConsumption]=useState("0");
   const [commonMode,setCommonMode]=useState<"equal"|"by-consumption">("equal");
   const [units,setUnits]=useState(demoUnits);
@@ -93,7 +92,7 @@ export default function App() {
     catch{return [];}
   },[amount,units,includeCommon,commonConsumption,commonMode]);
   const nav=["نمای کلی","مدیریت آب","امور مالی","ساکنان","هیئت‌مدیره","تأسیسات","خرید و تدارکات","مدیریت دسترسی","حساب کاربری و پرداخت","درخواست خرید","صندوق پیام‌ها","درخواست‌ها و گزارش‌ها","اسناد و مدارک","چک‌لیست‌ها","فضای سبز","تنظیمات ظاهری","ماشین حساب","یادداشت و یادآوری","اشتراک و تعرفه‌ها","خروجی اکسل","خروجی ورد"];
-  const visibleNav=nav.filter(item=>rolePages[role].includes(item)||(role==="حسابدار"&&item==="امور مالی"&&accountantFinanceEnabled));
+  const visibleNav=nav.filter(item=>rolePages[role].includes(item));
   const updateUnit=(index:number,key:"previousReading"|"currentReading",value:number)=>setUnits(old=>old.map((u,i)=>i===index?{...u,[key]:value}:u));
   const exportOfficeReport=(format:"excel"|"word")=>{
     const accounts=(["جاری","عمرانی","فوق‌العاده"] as const).map(account=>({account,balance:transactions.filter(t=>t.account===account).reduce((sum,t)=>sum+(t.kind==="دریافت"?t.amount:-t.amount),0)}));
@@ -270,7 +269,7 @@ export default function App() {
           </form>
           <div className="card table-wrap"><table><thead><tr><th>واحد</th><th>نام</th><th>تماس</th><th>نوع سکونت</th></tr></thead><tbody>{residents.map(r=><tr key={r.id}><td>{r.unit}</td><td>{r.name}</td><td>{r.phone||"—"}</td><td><span className="soft-tag">{r.role}</span></td></tr>)}</tbody></table></div>
         </>}
-        {page==="امور مالی"&&<>{(["مدیر","عضو هیئت‌مدیره"].includes(role)||(role==="حسابدار"&&accountantFinanceEnabled))?<>
+        {page==="امور مالی"&&<>{(["مدیر","حسابدار","عضو هیئت‌مدیره"].includes(role))?<>
           <div className="section-heading"><div><h2>دفتر مالی ساختمان</h2><p>تفکیک حساب‌های جاری، عمرانی و فوق‌العاده</p></div><span className="tag">دفتر مالی</span></div>
           <div className="stats">
             {(["جاری","عمرانی","فوق‌العاده"] as const).map(account=>{const balance=transactions.filter(t=>t.account===account).reduce((s,t)=>s+(t.kind==="دریافت"?t.amount:-t.amount),0);return <article className="stat card" key={account}><span>اعتبار {account}</span><strong>{money(balance)}</strong><small>مانده بر اساس گردش ثبت‌شده</small></article>;})}
@@ -373,7 +372,6 @@ export default function App() {
                 </div>
                 <div className="card access-card">
                   <label className="check-row"><input type="checkbox" checked={financeForResidents} onChange={e => setFinanceForResidents(e.target.checked)} /> فعال‌سازی مشاهده امور مالی برای ساکنان</label>
-                  <label className="check-row"><input type="checkbox" checked={accountantFinanceEnabled} onChange={e=>setAccountantFinanceEnabled(e.target.checked)} /> فعال‌سازی مشاهده هزینه‌کرد و اعتبارات برای حسابدار</label>
                 </div>
                 <form className="card entry-form" onSubmit={addMember}>
                   <label>نام عضو هیئت‌مدیره<input required value={boardName} onChange={e => setBoardName(e.target.value)} placeholder="نام و نام خانوادگی" /></label>
