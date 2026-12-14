@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 520" role="img" aria-labelledby="title desc">
+<title id="title">لوگوی آسمان</title><desc id="desc">نشان ساختمان‌های سرمه‌ای با قوس طلایی و نام آسمان</desc>
+<defs><style>.navy{fill:#101e38}.gold{fill:#c9a653}.fa{font-family:Tahoma,Arial,sans-serif;font-weight:700}</style></defs>
+<path class="gold" d="M92 192C142 62 250 20 350 28c102 8 173 77 198 174-49-91-121-137-202-140C250 59 164 99 92 192Z"/>
+<path class="navy" d="M115 288V176l83-46v158h-25V190l-33 18v80zm94 0V111l101-58v235h-28V99l-46 26v163zm112 0V139l87 49v100h-28v-84l-31-18v102zm-229 31c67-36 128-34 191-5 60 28 115 26 181-8l76-39-55 51c-69 45-137 49-207 18-61-27-112-28-186-17Z"/>
+<path class="gold" d="M282 225h17v17h-17zm28 0h17v17h-17zm-28 28h17v17h-17zm28 0h17v17h-17z"/>
+<text x="320" y="415" text-anchor="middle" class="navy fa" font-size="76">آسمان</text>
+<path class="gold" d="M70 447h105v5H70zm395 0h105v5H465z"/>
+<text x="320" y="456" text-anchor="middle" class="navy" font-family="Arial,sans-serif" font-size="19" letter-spacing="3">BUILDING MANAGEMENT</text>
+</svg>
