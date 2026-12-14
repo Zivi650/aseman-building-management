@@ -288,3 +288,50 @@
   .role-tools select{min-width:94px;max-width:118px}
   .role-icon-button{width:36px;height:36px;flex:0 0 36px}
 }
+
+
+/* Dashboard role panel: keep utility icons in one horizontal row. */
+.role-switcher{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  flex-wrap:nowrap;
+  gap:16px;
+  min-width:0;
+}
+.role-switcher .role-current{
+  display:flex;
+  align-items:center;
+  gap:10px;
+  flex:0 1 auto;
+  min-width:0;
+}
+.role-switcher .role-current>div{display:grid;gap:4px;min-width:0}
+.role-avatar{
+  width:40px;height:40px;flex:0 0 40px;
+  display:grid;place-items:center;
+  border-radius:12px;
+  color:#8b6c32;background:#f2ead8;
+  border:1px solid #e7d8b5;
+  box-shadow:0 3px 0 rgba(15,29,53,.10),0 5px 10px rgba(15,29,53,.08);
+  font-size:21px;
+}
+.role-switcher .role-tools{
+  display:flex;
+  flex-direction:row;
+  flex-wrap:nowrap;
+  align-items:center;
+  justify-content:flex-end;
+  gap:8px;
+  flex:0 0 auto;
+}
+.role-switcher .role-tools select{min-width:108px;max-width:145px}
+.role-switcher .role-icon-button{flex:0 0 38px}
+@media(max-width:620px){
+  .role-switcher{flex-direction:row;align-items:center;gap:8px;padding:10px}
+  .role-switcher .role-current{gap:7px}
+  .role-avatar{width:34px;height:34px;flex-basis:34px}
+  .role-switcher .role-tools{flex-direction:row;flex-wrap:nowrap;gap:5px}
+  .role-switcher .role-tools select{min-width:88px;max-width:105px;padding:7px 5px}
+  .role-switcher .role-icon-button{width:34px;height:34px;flex-basis:34px}
+}
