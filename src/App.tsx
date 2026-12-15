@@ -18,7 +18,7 @@ const rolePages: Record<Role, string[]> = {
   "مسئول فضای سبز": ["نمای کلی","درخواست خرید","درخواست‌ها و گزارش‌ها","چک‌لیست‌ها","فضای سبز","ماشین حساب","یادداشت و یادآوری","اشتراک و تعرفه‌ها"],
   "سرایدار": ["نمای کلی","سرایداری و نگهبانی","صندوق پیام‌ها"],
   "نگهبان": ["نمای کلی","سرایداری و نگهبانی","صندوق پیام‌ها"],
-  "ساکن": ["نمای کلی","مدیریت آب","درخواست‌ها و گزارش‌ها","ماشین حساب","یادداشت و یادآوری","اشتراک و تعرفه‌ها"]
+  "ساکن": ["نمای کلی","مدیریت آب","خدمات","درخواست‌ها و گزارش‌ها","ماشین حساب","یادداشت و یادآوری","اشتراک و تعرفه‌ها"]
 };
 type WorkItem = {id:number; title:string; place:string; detail:string; priority:string; status:string; date:string};
 type BuyItem = {id:number; title:string; qty:number; cost:number; supplier:string; status:string; date:string};
@@ -77,6 +77,13 @@ export default function App() {
     {id:2,unit:"۲",name:"مریم احمدی",phone:"—",role:"مستأجر"},
     {id:3,unit:"۳",name:"حسین کریمی",phone:"—",role:"مالک"}
   ]);
+  const [services,setServices]=useState<{id:number;name:string;price:number;active:boolean}[]>(()=>{try{return JSON.parse(localStorage.getItem("aseman-services-v1")||"")||[{id:1,name:"کارواش",price:0,active:true},{id:2,name:"آسانسور باربر",price:0,active:true},{id:3,name:"مراسمات",price:0,active:true}];}catch{return [{id:1,name:"کارواش",price:0,active:true},{id:2,name:"آسانسور باربر",price:0,active:true},{id:3,name:"مراسمات",price:0,active:true}];}});
+  const [serviceRequests,setServiceRequests]=useState<{id:number;serviceId:number;serviceName:string;resident:string;unit:string;amount:number;status:"در انتظار پرداخت"|"پرداخت شد";date:string}[]>(()=>{try{return JSON.parse(localStorage.getItem("aseman-service-requests-v1")||"[]");}catch{return [];}});
+  const [serviceForm,setServiceForm]=useState({name:"",price:""});
+  const [servicePriceDrafts,setServicePriceDrafts]=useState<Record<number,string>>({});
+  const [serviceRequestForm,setServiceRequestForm]=useState({resident:"",unit:""});
+  useEffect(()=>{try{localStorage.setItem("aseman-services-v1",JSON.stringify(services));}catch{}},[services]);
+  useEffect(()=>{try{localStorage.setItem("aseman-service-requests-v1",JSON.stringify(serviceRequests));}catch{}},[serviceRequests]);
   const [transactions,setTransactions]=useState<Transaction[]>([
     {id:1,title:"قبض آب دوره جاری",category:"آب",amount:480000,date:today(),account:"جاری",kind:"هزینه"},
     {id:2,title:"نظافت راه‌پله",category:"خدمات",amount:850000,date:today(),account:"جاری",kind:"هزینه"},
@@ -131,6 +138,8 @@ export default function App() {
     setResidentForm({unit:"",name:"",phone:"",role:"مالک"});
     setNotice("ساکن به فهرست نمایشی اضافه شد.");
   }
+  function requestService(service:{id:number;name:string;price:number;active:boolean}){if(!serviceRequestForm.resident.trim()||!serviceRequestForm.unit.trim()||service.price<=0){setNotice(service.price<=0?"هزینه این خدمت هنوز توسط مدیر یا امور مالی تعیین نشده است.":"نام و شماره واحد را وارد کنید.");return;}setServiceRequests(old=>[{id:Date.now(),serviceId:service.id,serviceName:service.name,resident:serviceRequestForm.resident.trim(),unit:serviceRequestForm.unit.trim(),amount:service.price,status:"در انتظار پرداخت",date:today()},...old]);setServiceRequestForm({resident:"",unit:""});setNotice("درخواست خدمت ثبت شد؛ پس از پرداخت، مدیر یا امور مالی آن را تأیید می‌کند.");}
+  function confirmServicePayment(id:number){const req=serviceRequests.find(x=>x.id===id);if(!req||req.status==="پرداخت شد")return;setTransactions(old=>[{id:Date.now(),title:req.serviceName+" · واحد "+req.unit+" · "+req.resident,category:"درآمدها",amount:req.amount,date:today(),account:"جاری",kind:"دریافت"},...old]);setServiceRequests(old=>old.map(x=>x.id===id?{...x,status:"پرداخت شد"}:x));setNotice("دریافت خدمت در درآمدها ثبت و به حساب جاری اضافه شد.");}
   function addTransaction(e:React.FormEvent){
     e.preventDefault();
     const value=Number(transactionForm.amount);
@@ -273,12 +282,31 @@ export default function App() {
             <button className="primary">افزودن ساکن</button>
           </form>
           <div className="card table-wrap"><table><thead><tr><th>واحد</th><th>نام</th><th>تماس</th><th>نوع سکونت</th></tr></thead><tbody>{residents.map(r=><tr key={r.id}><td>{r.unit}</td><td>{r.name}</td><td>{r.phone||"—"}</td><td><span className="soft-tag">{r.role}</span></td></tr>)}</tbody></table></div>
+          <div className="section-heading spaced"><div><h2>خدمات ساختمان و تعرفه‌ها</h2><p>مدیر یا امور مالی می‌تواند تعرفه‌ها را تغییر دهد و خدمات جدید اضافه کند.</p></div></div>
+          {["مدیر","حسابدار"].includes(role)&&<form className="card entry-form" onSubmit={e=>{e.preventDefault();const price=Number(serviceForm.price);if(!serviceForm.name.trim()||!Number.isFinite(price)||price<0)return;setServices(old=>[...old,{id:Date.now(),name:serviceForm.name.trim(),price,active:true}]);setServiceForm({name:"",price:""});setNotice("خدمت جدید اضافه شد.");}}>
+            <label>نام خدمت جدید<input required value={serviceForm.name} onChange={e=>setServiceForm({...serviceForm,name:e.target.value})} placeholder="مثلاً نظافت ویژه"/></label><label>هزینه (تومان)<input required type="number" min="0" value={serviceForm.price} onChange={e=>setServiceForm({...serviceForm,price:e.target.value})}/></label><button className="primary">افزودن خدمت</button>
+          </form>}
+          <div className="card table-wrap"><table><thead><tr><th>خدمت</th><th>هزینه (تومان)</th><th>وضعیت</th><th>مدیریت</th></tr></thead><tbody>{services.map(s=><tr key={s.id}><td>{s.name}</td><td>{["مدیر","حسابدار"].includes(role)?<input aria-label={"هزینه "+s.name} type="number" min="0" value={servicePriceDrafts[s.id]??String(s.price)} onChange={e=>setServicePriceDrafts(old=>({...old,[s.id]:e.target.value}))}/>:money(s.price)}</td><td>{s.active?"فعال":"غیرفعال"}</td><td>{["مدیر","حسابدار"].includes(role)&&<><button className="text-button" onClick={()=>{const n=Number(servicePriceDrafts[s.id]??s.price);if(!Number.isFinite(n)||n<0)return;setServices(old=>old.map(x=>x.id===s.id?{...x,price:n}:x));setNotice("تعرفه خدمت به‌روزرسانی شد.");}}>ذخیره تعرفه</button> <button className="text-button" onClick={()=>setServices(old=>old.map(x=>x.id===s.id?{...x,active:!x.active}:x))}>{s.active?"غیرفعال‌سازی":"فعال‌سازی"}</button></>}</td></tr>)}</tbody></table></div>
+          <div className="section-heading spaced"><div><h2>درخواست‌ها و پرداخت خدمات</h2><p>با تأیید دریافت وجه، مبلغ به درآمدهای صندوق و بودجه جاری افزوده می‌شود.</p></div></div>
+          <div className="card table-wrap"><table><thead><tr><th>خدمت</th><th>ساکن / واحد</th><th>مبلغ</th><th>تاریخ</th><th>وضعیت / اقدام</th></tr></thead><tbody>{serviceRequests.map(x=><tr key={x.id}><td>{x.serviceName}</td><td>{x.resident} · {x.unit}</td><td>{money(x.amount)}</td><td>{x.date}</td><td>{x.status==="پرداخت شد"?"پرداخت و ثبت درآمد": ["مدیر","حسابدار"].includes(role)?<button className="text-button" onClick={()=>confirmServicePayment(x.id)}>تأیید دریافت وجه و ثبت درآمد</button>:"در انتظار پرداخت"}</td></tr>)}</tbody></table></div>
         </>}
-        {page==="امور مالی"&&<>{(["مدیر","حسابدار","عضو هیئت‌مدیره"].includes(role))?<>
+        {page==="خدمات"&&<>
+          <div className="section-heading"><div><h2>خدمات ساختمان</h2><p>تعرفه خدمات و ثبت درخواست استفاده برای واحد شما</p></div></div>
+          <form className="card entry-form" onSubmit={e=>{e.preventDefault();const id=Number((document.getElementById("resident-service-select") as HTMLSelectElement)?.value);const service=services.find(x=>x.id===id);if(service)requestService(service);}}>
+            <label>نام ساکن<input required value={serviceRequestForm.resident} onChange={e=>setServiceRequestForm({...serviceRequestForm,resident:e.target.value})}/></label><label>شماره واحد<input required value={serviceRequestForm.unit} onChange={e=>setServiceRequestForm({...serviceRequestForm,unit:e.target.value})}/></label>
+            <label>انتخاب خدمت<select id="resident-service-select">{services.filter(s=>s.active).map(s=><option key={s.id} value={s.id}>{s.name} · {money(s.price)}</option>)}</select></label><button className="primary">ثبت درخواست خدمت</button>
+          </form>
+          <div className="quick-grid">{services.filter(s=>s.active).map(s=><article className="quick-card card" key={s.id}><b>{s.name}</b><strong>{money(s.price)}</strong><small>هزینه قابل پرداخت</small></article>)}</div>
+          <div className="card list-card"><h3>درخواست‌های ثبت‌شده</h3>{serviceRequests.map(x=><p key={x.id}>{x.serviceName} · واحد {x.unit} · {money(x.amount)} · {x.status}</p>)}</div>
+        </>}
+                {page==="امور مالی"&&<>{(["مدیر","حسابدار","عضو هیئت‌مدیره"].includes(role))?<>
           <div className="section-heading"><div><h2>دفتر مالی ساختمان</h2><p>تفکیک حساب‌های جاری، عمرانی و فوق‌العاده</p></div><span className="tag">دفتر مالی</span></div>
           <div className="stats">
             {(["جاری","عمرانی","فوق‌العاده"] as const).map(account=>{const balance=transactions.filter(t=>t.account===account).reduce((s,t)=>s+(t.kind==="دریافت"?t.amount:-t.amount),0);return <article className="stat card" key={account}><span>اعتبار {account}</span><strong>{money(balance)}</strong><small>مانده بر اساس گردش ثبت‌شده</small></article>;})}
           </div>
+          <div className="section-heading spaced"><div><h2>درآمدها</h2><p>درآمد خدمات ساختمان به حساب صندوق و بودجه جاری واریز می‌شود.</p></div></div>
+          <div className="stats">{services.filter(s=>s.active).map(s=><article className="stat card" key={s.id}><span>{s.name}</span><strong>{money(serviceRequests.filter(x=>x.serviceId===s.id&&x.status==="پرداخت شد").reduce((n,x)=>n+x.amount,0))}</strong><small>درآمد ثبت‌شده از این خدمت</small></article>)}</div>
+          <div className="card table-wrap"><table><thead><tr><th>شرح درآمد</th><th>تاریخ</th><th>مبلغ</th><th>حساب</th></tr></thead><tbody>{transactions.filter(t=>t.category==="درآمدها").map(t=><tr key={t.id}><td>{t.title}</td><td>{t.date}</td><td>{money(t.amount)}</td><td>جاری</td></tr>)}{!transactions.some(t=>t.category==="درآمدها")&&<tr><td colSpan={4}>هنوز درآمد خدماتی ثبت نشده است.</td></tr>}</tbody></table></div>
           {["مدیر","حسابدار"].includes(role)&&<>
             <form className="card entry-form" onSubmit={addTransaction}>
               <label>شرح تراکنش<input value={transactionForm.title} onChange={e=>setTransactionForm({...transactionForm,title:e.target.value})} required/></label>
