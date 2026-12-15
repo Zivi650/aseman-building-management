@@ -82,6 +82,15 @@ export default function App() {
   const [serviceForm,setServiceForm]=useState({name:"",price:""});
   const [servicePriceDrafts,setServicePriceDrafts]=useState<Record<number,string>>({});
   const [serviceRequestForm,setServiceRequestForm]=useState({resident:"",unit:""});
+  type DuesKind="شارژ جاری"|"عمرانی"|"فوق‌العاده";
+  type DuesAssessment={id:number;period:string;kind:DuesKind;perUnit:number;date:string};
+  type DuesPayment={id:number;assessmentId:number;unit:string;resident:string;amount:number;date:string};
+  const [duesAssessments,setDuesAssessments]=useState<DuesAssessment[]>(()=>{try{return JSON.parse(localStorage.getItem("aseman-dues-assessments-v1")||"[]");}catch{return [];}});
+  const [duesPayments,setDuesPayments]=useState<DuesPayment[]>(()=>{try{return JSON.parse(localStorage.getItem("aseman-dues-payments-v1")||"[]");}catch{return [];}});
+  const [duesAssessmentForm,setDuesAssessmentForm]=useState({period:new Date().toISOString().slice(0,7),kind:"شارژ جاری" as DuesKind,perUnit:""});
+  const [duesPaymentForm,setDuesPaymentForm]=useState({assessmentId:"",unit:"",resident:"",amount:""});
+  useEffect(()=>{try{localStorage.setItem("aseman-dues-assessments-v1",JSON.stringify(duesAssessments));}catch{}},[duesAssessments]);
+  useEffect(()=>{try{localStorage.setItem("aseman-dues-payments-v1",JSON.stringify(duesPayments));}catch{}},[duesPayments]);
   useEffect(()=>{try{localStorage.setItem("aseman-services-v1",JSON.stringify(services));}catch{}},[services]);
   useEffect(()=>{try{localStorage.setItem("aseman-service-requests-v1",JSON.stringify(serviceRequests));}catch{}},[serviceRequests]);
   const [transactions,setTransactions]=useState<Transaction[]>([
@@ -140,6 +149,10 @@ export default function App() {
   }
   function requestService(service:{id:number;name:string;price:number;active:boolean}){if(!serviceRequestForm.resident.trim()||!serviceRequestForm.unit.trim()||service.price<=0){setNotice(service.price<=0?"هزینه این خدمت هنوز توسط مدیر یا امور مالی تعیین نشده است.":"نام و شماره واحد را وارد کنید.");return;}setServiceRequests(old=>[{id:Date.now(),serviceId:service.id,serviceName:service.name,resident:serviceRequestForm.resident.trim(),unit:serviceRequestForm.unit.trim(),amount:service.price,status:"در انتظار پرداخت",date:today()},...old]);setServiceRequestForm({resident:"",unit:""});setNotice("درخواست خدمت ثبت شد؛ پس از پرداخت، مدیر یا امور مالی آن را تأیید می‌کند.");}
   function confirmServicePayment(id:number){const req=serviceRequests.find(x=>x.id===id);if(!req||req.status==="پرداخت شد")return;setTransactions(old=>[{id:Date.now(),title:req.serviceName+" · واحد "+req.unit+" · "+req.resident,category:"درآمدها",amount:req.amount,date:today(),account:"جاری",kind:"دریافت"},...old]);setServiceRequests(old=>old.map(x=>x.id===id?{...x,status:"پرداخت شد"}:x));setNotice("دریافت خدمت در درآمدها ثبت و به حساب جاری اضافه شد.");}
+
+  function createDuesAssessment(e:React.FormEvent){e.preventDefault();const perUnit=Number(duesAssessmentForm.perUnit);if(!duesAssessmentForm.period||!Number.isFinite(perUnit)||perUnit<=0){setNotice("دوره و مبلغ معتبر را وارد کنید.");return;}if(duesAssessments.some(x=>x.period===duesAssessmentForm.period&&x.kind===duesAssessmentForm.kind)){setNotice("برای این نوع شارژ در این دوره قبلاً صورتحساب صادر شده است.");return;}setDuesAssessments(old=>[{id:Date.now(),period:duesAssessmentForm.period,kind:duesAssessmentForm.kind,perUnit,date:today()},...old]);setDuesAssessmentForm(x=>({...x,perUnit:""}));setNotice("بدهی این دوره برای تمام واحدهای ثبت‌شده تعریف شد.");}
+  function recordDuesPayment(e:React.FormEvent){e.preventDefault();const assessment=duesAssessments.find(x=>x.id===Number(duesPaymentForm.assessmentId));const amount=Number(duesPaymentForm.amount);if(!assessment||!duesPaymentForm.unit||!duesPaymentForm.resident.trim()||!Number.isFinite(amount)||amount<=0){setNotice("اطلاعات پرداخت را کامل و معتبر وارد کنید.");return;}const paid=duesPayments.filter(x=>x.assessmentId===assessment.id&&x.unit===duesPaymentForm.unit).reduce((s,x)=>s+x.amount,0);const remaining=Math.max(0,assessment.perUnit-paid);if(amount>remaining){setNotice("مبلغ پرداخت از مانده بدهی این واحد بیشتر است.");return;}const payment={id:Date.now(),assessmentId:assessment.id,unit:duesPaymentForm.unit,resident:duesPaymentForm.resident.trim(),amount,date:today()};setDuesPayments(old=>[payment,...old]);const account=assessment.kind==="شارژ جاری"?"جاری":assessment.kind==="عمرانی"?"عمرانی":"فوق‌العاده";setTransactions(old=>[{id:payment.id,title:assessment.kind+" · دوره "+assessment.period+" · واحد "+payment.unit+" · "+payment.resident,category:assessment.kind,amount,date:payment.date,account,kind:"دریافت"},...old]);setDuesPaymentForm({assessmentId:"",unit:"",resident:"",amount:""});setNotice("قسط پرداختی ثبت و به حساب مربوطه اضافه شد.");}
+  const duesPaid=(assessmentId:number,unit:string)=>duesPayments.filter(x=>x.assessmentId===assessmentId&&x.unit===unit).reduce((s,x)=>s+x.amount,0);
   function addTransaction(e:React.FormEvent){
     e.preventDefault();
     const value=Number(transactionForm.amount);
@@ -282,13 +295,6 @@ export default function App() {
             <button className="primary">افزودن ساکن</button>
           </form>
           <div className="card table-wrap"><table><thead><tr><th>واحد</th><th>نام</th><th>تماس</th><th>نوع سکونت</th></tr></thead><tbody>{residents.map(r=><tr key={r.id}><td>{r.unit}</td><td>{r.name}</td><td>{r.phone||"—"}</td><td><span className="soft-tag">{r.role}</span></td></tr>)}</tbody></table></div>
-          <div className="section-heading spaced"><div><h2>خدمات ساختمان و تعرفه‌ها</h2><p>مدیر یا امور مالی می‌تواند تعرفه‌ها را تغییر دهد و خدمات جدید اضافه کند.</p></div></div>
-          {["مدیر","حسابدار"].includes(role)&&<form className="card entry-form" onSubmit={e=>{e.preventDefault();const price=Number(serviceForm.price);if(!serviceForm.name.trim()||!Number.isFinite(price)||price<0)return;setServices(old=>[...old,{id:Date.now(),name:serviceForm.name.trim(),price,active:true}]);setServiceForm({name:"",price:""});setNotice("خدمت جدید اضافه شد.");}}>
-            <label>نام خدمت جدید<input required value={serviceForm.name} onChange={e=>setServiceForm({...serviceForm,name:e.target.value})} placeholder="مثلاً نظافت ویژه"/></label><label>هزینه (تومان)<input required type="number" min="0" value={serviceForm.price} onChange={e=>setServiceForm({...serviceForm,price:e.target.value})}/></label><button className="primary">افزودن خدمت</button>
-          </form>}
-          <div className="card table-wrap"><table><thead><tr><th>خدمت</th><th>هزینه (تومان)</th><th>وضعیت</th><th>مدیریت</th></tr></thead><tbody>{services.map(s=><tr key={s.id}><td>{s.name}</td><td>{["مدیر","حسابدار"].includes(role)?<input aria-label={"هزینه "+s.name} type="number" min="0" value={servicePriceDrafts[s.id]??String(s.price)} onChange={e=>setServicePriceDrafts(old=>({...old,[s.id]:e.target.value}))}/>:money(s.price)}</td><td>{s.active?"فعال":"غیرفعال"}</td><td>{["مدیر","حسابدار"].includes(role)&&<><button className="text-button" onClick={()=>{const n=Number(servicePriceDrafts[s.id]??s.price);if(!Number.isFinite(n)||n<0)return;setServices(old=>old.map(x=>x.id===s.id?{...x,price:n}:x));setNotice("تعرفه خدمت به‌روزرسانی شد.");}}>ذخیره تعرفه</button> <button className="text-button" onClick={()=>setServices(old=>old.map(x=>x.id===s.id?{...x,active:!x.active}:x))}>{s.active?"غیرفعال‌سازی":"فعال‌سازی"}</button></>}</td></tr>)}</tbody></table></div>
-          <div className="section-heading spaced"><div><h2>درخواست‌ها و پرداخت خدمات</h2><p>با تأیید دریافت وجه، مبلغ به درآمدهای صندوق و بودجه جاری افزوده می‌شود.</p></div></div>
-          <div className="card table-wrap"><table><thead><tr><th>خدمت</th><th>ساکن / واحد</th><th>مبلغ</th><th>تاریخ</th><th>وضعیت / اقدام</th></tr></thead><tbody>{serviceRequests.map(x=><tr key={x.id}><td>{x.serviceName}</td><td>{x.resident} · {x.unit}</td><td>{money(x.amount)}</td><td>{x.date}</td><td>{x.status==="پرداخت شد"?"پرداخت و ثبت درآمد": ["مدیر","حسابدار"].includes(role)?<button className="text-button" onClick={()=>confirmServicePayment(x.id)}>تأیید دریافت وجه و ثبت درآمد</button>:"در انتظار پرداخت"}</td></tr>)}</tbody></table></div>
         </>}
         {page==="خدمات"&&<>
           <div className="section-heading"><div><h2>خدمات ساختمان</h2><p>تعرفه خدمات و ثبت درخواست استفاده برای واحد شما</p></div></div>
@@ -305,7 +311,7 @@ export default function App() {
             {(["جاری","عمرانی","فوق‌العاده"] as const).map(account=>{const balance=transactions.filter(t=>t.account===account).reduce((s,t)=>s+(t.kind==="دریافت"?t.amount:-t.amount),0);return <article className="stat card" key={account}><span>اعتبار {account}</span><strong>{money(balance)}</strong><small>مانده بر اساس گردش ثبت‌شده</small></article>;})}
           </div>
           <div className="section-heading spaced"><div><h2>درآمدها</h2><p>درآمد خدمات ساختمان به حساب صندوق و بودجه جاری واریز می‌شود.</p></div></div>
-          {["مدیر","حسابدار"].includes(role)&&<>
+          {role==="مدیر"&&<>
             <form className="card entry-form" onSubmit={e=>{e.preventDefault();const price=Number(serviceForm.price);if(!serviceForm.name.trim()||!Number.isFinite(price)||price<0)return;setServices(old=>[...old,{id:Date.now(),name:serviceForm.name.trim(),price,active:true}]);setServiceForm({name:"",price:""});setNotice("خدمت جدید به فهرست درآمدها اضافه شد.");}}>
               <label>افزودن خدمت جدید<input required value={serviceForm.name} onChange={e=>setServiceForm({...serviceForm,name:e.target.value})} placeholder="نام خدمت"/></label><label>تعرفه (تومان)<input required type="number" min="0" value={serviceForm.price} onChange={e=>setServiceForm({...serviceForm,price:e.target.value})}/></label><button className="primary">افزودن خدمت به درآمدها</button>
             </form>
@@ -313,6 +319,19 @@ export default function App() {
           </>}
           <div className="stats">{services.filter(s=>s.active).map(s=><article className="stat card" key={s.id}><span>{s.name}</span><strong>{money(serviceRequests.filter(x=>x.serviceId===s.id&&x.status==="پرداخت شد").reduce((n,x)=>n+x.amount,0))}</strong><small>درآمد ثبت‌شده از این خدمت</small></article>)}</div>
           <div className="card table-wrap"><table><thead><tr><th>شرح درآمد</th><th>تاریخ</th><th>مبلغ</th><th>حساب</th></tr></thead><tbody>{transactions.filter(t=>t.category==="درآمدها").map(t=><tr key={t.id}><td>{t.title}</td><td>{t.date}</td><td>{money(t.amount)}</td><td>جاری</td></tr>)}{!transactions.some(t=>t.category==="درآمدها")&&<tr><td colSpan={4}>هنوز درآمد خدماتی ثبت نشده است.</td></tr>}</tbody></table></div>
+
+          <div className="section-heading spaced"><div><h2>وضعیت شارژ و پرداخت‌های واحدها</h2><p>مدیر و حسابدار می‌توانند بدهی، پرداخت کامل یا اقساط و مانده هر واحد را بررسی کنند.</p></div></div>
+          {role==="مدیر"&&<form className="card entry-form" onSubmit={createDuesAssessment}>
+            <label>دوره صورتحساب<input type="month" value={duesAssessmentForm.period} onChange={e=>setDuesAssessmentForm({...duesAssessmentForm,period:e.target.value})} required/></label>
+            <label>نوع شارژ<select value={duesAssessmentForm.kind} onChange={e=>setDuesAssessmentForm({...duesAssessmentForm,kind:e.target.value as DuesKind})}><option>شارژ جاری</option><option>عمرانی</option><option>فوق‌العاده</option></select></label>
+            <label>مبلغ هر واحد (تومان)<input type="number" min="1" value={duesAssessmentForm.perUnit} onChange={e=>setDuesAssessmentForm({...duesAssessmentForm,perUnit:e.target.value})} required/></label><button className="primary">صدور شارژ برای واحدها</button>
+          </form>}
+          {(role==="مدیر"||role==="حسابدار")&&<form className="card entry-form" onSubmit={recordDuesPayment}>
+            <label>صورتحساب<select value={duesPaymentForm.assessmentId} onChange={e=>setDuesPaymentForm({...duesPaymentForm,assessmentId:e.target.value})} required><option value="">انتخاب دوره و نوع شارژ</option>{duesAssessments.map(x=><option key={x.id} value={x.id}>{x.kind} · {x.period} · هر واحد {money(x.perUnit)}</option>)}</select></label>
+            <label>شماره واحد<input value={duesPaymentForm.unit} onChange={e=>setDuesPaymentForm({...duesPaymentForm,unit:e.target.value})} required/></label><label>نام پرداخت‌کننده<input value={duesPaymentForm.resident} onChange={e=>setDuesPaymentForm({...duesPaymentForm,resident:e.target.value})} required/></label>
+            <label>مبلغ این قسط (تومان)<input type="number" min="1" value={duesPaymentForm.amount} onChange={e=>setDuesPaymentForm({...duesPaymentForm,amount:e.target.value})} required/></label><button className="primary">ثبت قسط پرداختی</button>
+          </form>}
+          <div className="card table-wrap"><table><thead><tr><th>دوره</th><th>نوع شارژ</th><th>واحد</th><th>بدهی</th><th>پرداخت‌شده</th><th>مانده</th><th>وضعیت</th></tr></thead><tbody>{duesAssessments.flatMap(a=>units.map(u=>{const paid=duesPaid(a.id,u.title.replace("واحد ",""));const remaining=Math.max(0,a.perUnit-paid);return <tr key={a.id+"-"+u.id}><td>{a.period}</td><td>{a.kind}</td><td>{u.title.replace("واحد ","")}</td><td>{money(a.perUnit)}</td><td>{money(paid)}</td><td>{money(remaining)}</td><td>{remaining===0?"تسویه":paid>0?"پرداخت بخشی":"پرداخت‌نشده"}</td></tr>;}))}{duesAssessments.length===0&&<tr><td colSpan={7}>هنوز صورتحسابی صادر نشده است.</td></tr>}</tbody></table></div>
           {["مدیر","حسابدار"].includes(role)&&<>
             <form className="card entry-form" onSubmit={addTransaction}>
               <label>شرح تراکنش<input value={transactionForm.title} onChange={e=>setTransactionForm({...transactionForm,title:e.target.value})} required/></label>
