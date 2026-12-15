@@ -167,7 +167,7 @@ export default function App() {
 
   return <div className="app-shell" style={shellStyle}>
     <aside className="sidebar">
-      <div className="brand"><img className="brand-logo" src="/aseman-logo.svg" alt="لوگوی آسمان"/><div><strong>{buildingName || "آسمان"}</strong><small>مدیریت هوشمند ساختمان</small></div></div>
+      <div className="brand"><img className="brand-logo" src="aseman-logo.svg" alt="لوگوی آسمان"/><div><strong>{buildingName || "آسمان"}</strong><small>مدیریت هوشمند ساختمان</small></div></div>
       <div className="side-label">منوی اصلی</div>
       <nav>{visibleNav.map((item,index)=><button key={item} className={page===item?"nav-item active":"nav-item"} onClick={()=>{setPage(item);setNotice("");}}><span>{["⌂","◉","▤","♙","♧","⚙","▣","⚿","✉","▧","✉","▤","☑","♣","⚙","◈","＋","✎","◷","⇩","▤"][nav.indexOf(item)]}</span>{item}{item==="صندوق پیام‌ها"&&inboxUnread>0&&<b className="tag">{inboxUnread.toLocaleString("fa-IR")}</b>}</button>)}</nav>
       <div className="sidebar-bottom"><span className="status-dot"/> نسخه نمایشی سامانه</div>
