@@ -365,7 +365,7 @@ export default function App() {
               <p className="hint">در نسخه عملیاتی، بازه باید به‌صورت زمان‌دار و خودکار بسته شود؛ در این نمونه فعال/غیرفعال‌سازی دستی است.</p>
             </div>
           </>}
-          <div className="card table-wrap"><h3>فهرست کامل هزینه‌ها و گردش مالی</h3><table><thead><tr><th>شرح</th><th>نوع</th><th>حساب</th><th>دسته‌بندی</th><th>تاریخ</th><th>مبلغ</th></tr></thead><tbody>{transactions.filter(t=>["مدیر","حسابدار","مسئول فضای سبز"].includes(role)||t.kind==="هزینه").map(t=><tr key={t.id}><td>{t.title}</td><td>{t.kind}</td><td>{t.account}</td><td>{t.category}</td><td>{t.date}</td><td className="amount">{money(t.amount)}</td></tr>)}</tbody></table></div>
+          {role==="مدیر"&&<div className="card table-wrap"><h3>فهرست کامل هزینه‌ها و گردش مالی</h3><table><thead><tr><th>شرح</th><th>نوع</th><th>حساب</th><th>دسته‌بندی</th><th>تاریخ</th><th>مبلغ</th></tr></thead><tbody>{transactions.map(t=><tr key={t.id}><td>{t.title}</td><td>{t.kind}</td><td>{t.account}</td><td>{t.category}</td><td>{t.date}</td><td className="amount">{money(t.amount)}</td></tr>)}</tbody></table></div>}
           </>:<div className="card placeholder-panel">دسترسی مالی برای نقش فعلی فعال نیست یا مهلت انتشار هزینه‌ها پایان یافته است.</div>}</>}
         {page==="هیئت‌مدیره"&&<>{["مدیر","حسابدار","عضو هیئت‌مدیره"].includes(role)?<>
           <div className="section-heading"><div><h2>مصوبات و اطلاعیه‌های هیئت‌مدیره</h2><p>ثبت و نمایش موارد در تابلوی اعلانات</p></div><span className="tag">تابلوی اعلانات</span></div>
